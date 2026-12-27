@@ -1,6 +1,6 @@
 # SkFabric
 
-SkFabric is a one-of-a-kind Skript + SkBee port for Fabric servers on Minecraft 26.3.
+SkFabric is a one-of-a-kind drop in replacement Skript + SkBee port for Fabric servers on Minecraft 26.3.
 It lets you write `.sk` scripts with familiar Skript and SkBee syntax, all in one mod.
 SkFabric is rewritten from scratch and includes over 2,290 unique syntaxes.
 
