@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "skfabric",
+  "version": "${version}",
+  "name": "SkFabric",
+  "description": "A Skript-style scripting engine for Fabric servers. Scripts live in <server>/skfabric/scripts/*.sk",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.skfabric.mc.SkMod"] },
+  "mixins": ["skfabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": ">=0.160.5"
+  }
+}

@@ -1,0 +1,339 @@
+# kind	new pattern	existing pattern	invert
+expression	[a] custom damage source [(with|using) [the|a] [damage type [of]] %-damagetype%]	[a] custom damage source[ (with|using) [the|a] [damage type [of]] %-objects%]	0
+effect	(apply|grant) %skriptpotioneffects% to %livingentities% [for %-timespan%]	(apply|grant) %statuseffect% to %livingentities%[ for %-timespan%]	0
+effect	(affect|afflict) %livingentities% with %skriptpotioneffects% [for %-timespan%]	(affect|afflict) %livingentities% with %statuseffect%[ for %-timespan%]	0
+expression	[a[n]] [:ambient] potion effect of %potioneffecttype% [[of tier] %-number%] [for %-timespan%]	[a[n]] [ambient] potion effect of %statuseffect%[ [of tier] %-number%][ for %-timespan%]	0
+expression	[an] (infinite|permanent) [:ambient] potion effect of %potioneffecttype% [[of tier] %-number%] 	[a[n]] (infinite|permanent) [ambient] potion effect of %statuseffect%[ [of tier] %-number%]	0
+expression	[a] potion effect [of %-potioneffecttype%] (from|using|based on) %potioneffect%	[a] potion effect [of %-statuseffect%] (from|using|based on) %objects%	0
+condition	%players% (is|are) pressing %inputkeys%	%players% (is|are) pressing %objects%	0
+condition	%players% (isn't|is not|aren't|are not) pressing %inputkeys%	%players% (isn't|is not|aren't|are not) pressing %objects%	0
+condition	%players% (was|were) pressing %inputkeys%	%players% (was|were|is|are) pressing %objects%	0
+condition	%players% (wasn't|was not|weren't|were not) pressing %inputkeys%	%players% (wasn't|was not|weren't|were not|isn't|is not|aren't|are not) pressing %objects%	0
+effect	generate [the] loot (of|using) %loottable% [(with|using) %-lootcontext%] in %inventories%	generate [the] loot (of|using) %objects%[ (with|using) %-objects%] in %objects%	0
+expression	[a] loot context %direction% %location%	[a] loot context %directions% %locations%	0
+expression	[the] loot of %loottables% [(with|using) [[loot] context] %-lootcontext%]	[the] loot of %objects%[ (with|using) [[loot] context] %-objects%]	0
+condition	%objects% contain[1:s] %objects%	%inventories/strings/objects% contain[(1¦s)] %itemtypes/strings/objects%	0
+condition	%objects% (1:doesn't|1:does not|do not|don't) contain %objects%	%inventories/strings/objects% contain[(1¦s)] %itemtypes/strings/objects%	1
+effect	make %livingentities% (start:(start sneezing|sneeze)|stop sneezing)	make %livingentities% (start sneezing|sneeze|stop sneezing)	0
+effect	(clear|empty) the (stored entities|entity storage) of %blocks%	(clear|empty) [the] (stored entities|entity storage) of %blocks%	0
+effect	(add|insert) %livingentities% [in[ ]]to [the] (stored entities|entity storage) of %block%	(add|insert) %livingentities% [in]to [the] (stored entities|entity storage) of %blocks%	0
+effect	make %entities% [(1¦not)] incendiary	make %entities% [not] incendiary	0
+effect	make %entities%'[s] explosion [(1¦not)] (incendiary|fiery)	make %entities%'[s] explosion [not] (incendiary|fiery)	0
+effect	make [the] [event(-| )]explosion [(1¦not)] (incendiary|fiery)	make [the] [event(-| )]explosion [not] (incendiary|fiery)	0
+effect	keep [the] (inventory|items) [(1:and [e]xp[erience][s] [point[s]])]	keep [the] (inventory|items) [and [e]xp[erience][s] [point[s]]]	0
+effect	keep [the] [e]xp[erience][s] [point[s]] [(1:and (inventory|items))]	keep [the] [e]xp[erience][s] [point[s]] [and (inventory|items)]	0
+effect	disable PVP [in %worlds%]	disable PvP [in %worlds%]	0
+effect	remove %livingentities%'[s] (left horn[s]|right:right horn[s]|both:horns)	remove %livingentities%'[s] (left horn[s]|right horn[s]|horns)	0
+effect	(regrow|replace) %livingentities%'[s] (left horn[s]|right:right horn[s]|both:horns)	(regrow|replace) %livingentities%'[s] (left horn[s]|right horn[s]|horns)	0
+effect	make %livingentities% sense [a] disturbance %direction% %location%	make %livingentities% sense [a] disturbance %directions% %locations%	0
+condition	%inventories/slots/strings/numbered% (is|are) empty	%objects% is empty	0
+condition	%inventories/slots/strings/numbered% (isn't|is not|aren't|are not) empty	%objects% (is not|isn't|are not|aren't) empty	0
+condition	%entities% (isn't|is not|aren't|are not) leashed	%entities% (is|are) leashed	1
+condition	%livingentities% (isn't|is not|aren't|are not) playing dead	%livingentities% (is|are) playing dead	1
+condition	%blocks% (isn't|is not|aren't|are not) [:un]conditional	%blocks% (is|are) [:un]conditional	1
+condition	%itemtypes% (isn't|is not|aren't|are not) (fire resistant|resistant to fire)	%itemtypes% (is|are) (fire resistant|resistant to fire)	1
+condition	the [event(-| )]explosion (is|1¦(is not|isn't)) (incendiary|fiery)	[the] [event(-| )]explosion is (incendiary|fiery)	1
+condition	chunk[s] %directions% [%locations%] (is|are)[(1¦(n't| not))] loaded	chunk[s] %directions% [%locations%] (is|are)[(1¦(n't|not))] loaded	0
+condition	%entities/scripts% (is|are) valid	%entities% (is|are) valid	0
+condition	%entities/scripts% (isn't|is not|aren't|are not) valid	%entities% (is|are) valid	1
+condition	%entities/gamemodes% (is|are) (invulnerable|invincible)	%entities% (is|are) invulnerable|invincible	0
+condition	%entities/gamemodes% (isn't|is not|aren't|are not) (invulnerable|invincible)	%entities% (is|are) invulnerable|invincible	1
+condition	%players% can fly	%player% can fly	0
+condition	%players% (can't|cannot|can not) fly	%player% can fly	1
+condition	%itemstacks/entities% (isn't|is not|aren't|are not) of type[s] %itemtypes/entitydatas%	%itemstacks/entities% (is|are) of type[s] %itemtypes/entitydatas%	1
+condition	%blocks% (isn't|is not|aren't|are not) passable	%blocks% (is|are) passable	1
+condition	%entities% (isn't|is not|aren't|are not) frozen	%entities% (is|are) frozen	1
+condition	%entities/blocks% (is|are) persistent	%entities% (is|are) persistent	0
+condition	%entities/blocks% (isn't|is not|aren't|are not) persistent	%entities% (is|are) persistent	1
+condition	%players% (isn't|is not|aren't|are not) flying	%players% (is|are) flying	1
+condition	%players% (can't|cannot|can not) see chat colo[u]r[s|ing]	%players% can see chat colo[u]r[s|ing]	1
+condition	respawn anchors [do[1:(n't| not)]] work in %worlds%	respawn anchors work in %worlds%	1
+condition	%livingentities% (isn't|is not|aren't|are not) wearing %itemtypes%	%livingentities% (is|are) wearing %itemtypes%	1
+condition	%blocks% (isn't|is not|aren't|are not) ringing	%blocks% (is|are) ringing	1
+condition	%entitydatas% is spawnable [in [the [world]] %world%]	%entitydatas% (is|are) spawnable[ in [the] [world] %-world%]	0
+condition	%entitydatas% can be spawned [in [the [world]] %world%]	%entitydatas% can be spawned[ in [the] [world] %-world%]	0
+condition	%entitydatas% (isn't|is not) spawnable [in [the [world]] %world%]	%entitydatas% (isn't|is not|aren't|are not) spawnable[ in [the] [world] %-world%]	0
+condition	%entitydatas% (can't|can not) be spawned [in [the [world]] %world%]	%entitydatas% (can't|can not|cannot) be spawned[ in [the] [world] %-world%]	0
+condition	%vectors% (isn't|is not|aren't|are not) normali(s|z)ed	%vectors% (is|are) normali(s|z)ed	1
+condition	%blocks% (isn't|is not|aren't|are not) resonating	%blocks% (is|are) resonating	1
+condition	%potioneffects/timespans% (is|are) infinite	%objects% (is|are) infinite	0
+condition	%potioneffects/timespans% (isn't|is not|aren't|are not) infinite	%objects% (is|are) infinite	1
+condition	%metadataholders% (has|have) metadata [(value|tag)[s]] %strings%	%objects% (has|have) metadata [(value|tag)[s]] %strings%	0
+condition	%metadataholders% (doesn't|does not|do not|don't) have metadata [(value|tag)[s]] %strings%	%objects% (has|have) metadata [(value|tag)[s]] %strings%	1
+condition	%itemstacks% (is|are) stackable	%itemtypes% (is|are) stackable	0
+condition	%itemstacks% (isn't|is not|aren't|are not) stackable	%itemtypes% (is|are) stackable	1
+condition	%entities% (isn't|is not|aren't|are not) silent	%entities% (is|are) silent	1
+condition	%itemtypes% (is|are) edible	%itemstack% is edible	0
+condition	%itemtypes% (isn't|is not|aren't|are not) edible	%itemstack% is edible	1
+condition	%players% (isn't|is not|aren't|are not) sneaking	%players% (is|are) sneaking	1
+condition	%itemtypes% (isn't|is not|aren't|are not) [furnace] fuel	%itemtypes% (is|are) [furnace] fuel	1
+condition	%players% (isn't|is not|aren't|are not) sprinting	%players% (is|are) sprinting	1
+condition	[the] egg (:will|will not|won't) hatch	[the] egg will hatch	1
+condition	[the] lid[s] of %blocks% (is|are) (open[ed]|:close[d])	[the] lid[s] of %blocks% (is|are) (open[ed]|close[d])	0
+condition	[the] lid[s] of %blocks% (isn't|is not|aren't|are not) (open[ed]|:close[d])	[the] lid[s] of %blocks% (isn't|is not|aren't|are not) (open[ed]|close[d])	0
+condition	%blocks%'[s] lid[s] (is|are) (open[ed]|:close[d])	[the] %blocks%'[s] lid[s] (is|are) (open[ed]|close[d])	0
+condition	%blocks%'[s] lid[s] (isn't|is not|aren't|are not) (open[ed]|:close[d])	%blocks%'[s] lid[s] (isn't|is not|aren't|are not) (open[ed]|close[d])	0
+condition	%entities% (isn't|is not|aren't|are not) wet	%entities% (is|are) wet	1
+condition	%entities% (isn't|is not|aren't|are not) riding [%-entitydatas/entities%]	%entities% (is|are) riding [%-entitydatas/entities%]	1
+expression	%number% [in] deg[ree][s]	%numbers% in deg[ree][s]	0
+expression	%number% [in] rad[ian][s]	%numbers% in rad[ian][s]	0
+expression	[the] (vector|standard|normal) length[s] of %vectors%	[the] (vector|standard|normal) length[s] of %objects%	0
+expression	%vectors%'[s] (vector|standard|normal) length[s]	%objects%'[s] (vector|standard|normal) length[s]	0
+expression	[(the|all [[of] the])] (indexes|indices) of %~objects%	[(the|all [[of] the])] (indexes|indices) of %objects%	0
+expression	%~objects%'[s] (indexes|indices)	%objects%'[s] (indexes|indices)	0
+expression	split %string% (at|using|by) [[the] delimiter] %string% [case:with case sensitivity] [trailing:without [the] trailing [empty] (string|text)]	split %string% (at|using|by) [[the] delimiter] %string% with case sensitivity without [the] trailing [empty] (string|text)	0
+expression	%string% split (at|using|by) [[the] delimiter] %string% [case:with case sensitivity] [trailing:without [the] trailing [empty] (string|text)]	%string% split (at|using|by) [[the] delimiter] %string% with case sensitivity without [the] trailing [empty] (string|text)	0
+expression	regex split %string% (at|using|by) [[the] delimiter] %string% [trailing:without [the] trailing [empty] (string|text)]	regex split %string% (at|using|by) [[the] delimiter] %string% without [the] trailing [empty] (string|text)	0
+expression	regex %string% split (at|using|by) [[the] delimiter] %string% [trailing:without [the] trailing [empty] (string|text)]	regex %string% split (at|using|by) [[the] delimiter] %string% without [the] trailing [empty] (string|text)	0
+expression	[the] (time [remaining]|remaining time) until %dates%	[the] (time remaining|remaining time) until %dates%	0
+expression	[the] [custom] player [hover|sample] list	[the] [custom] [player|server] (hover|sample) ([message] list|message)	0
+expression	%strings% in [(0¦lenient|1¦strict) ]camel[ ]case	%strings% in [(lenient|strict) ]camel case	0
+expression	[(0¦lenient|1¦strict) ]camel[ ]case %strings%	[(lenient|strict) ]camel case %strings%	0
+expression	%strings% in [(0¦lenient|1¦strict) ]pascal[ ]case	%strings% in [(lenient|strict) ]pascal case	0
+expression	[(0¦lenient|1¦strict) ]pascal[ ]case %strings%	[(lenient|strict) ]pascal case %strings%	0
+expression	recursive %~objects%	recursive %objects%	0
+expression	[(all|the|all [of] the)] drops of %blocks% [(using|with) %-itemtype% [(1¦as %-entity%)]]	[(all|the|all [of] the)] drops of %blocks% [(using|with) %-itemtype% [(as %-entity%)]]	0
+expression	%blocks%'s drops [(using|with) %-itemtype% [(1¦as %-entity%)]]	%blocks%'s drops [(using|with) %-itemtype% [(as %-entity%)]]	0
+expression	[the] (location|position) [at] [\(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[\)] [[(in|of) [[the] world]] %world%]	[the] (location|position) [at] [\\(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[\\)] [[(in|of) [[the] world]] %world%]	0
+expression	[the] unix timestamp of %dates%	unix timestamp of %object%	0
+expression	[:offline[ ]]player[s] from %uuids%	offline player[s] from %uuids%	0
+expression	%metadataholders%'[s] metadata [(value|tag)[s]] %string%	%objects%'[s] metadata [(value|tag)[s]] %string%	0
+expression	[(all [[of] the]|the)] %*entitydatas% within %location% and %location%	(all [[of] the]|the|every) %entitydatas% within %location% and %location%	0
+expression	[the] type of %entitydatas/itemtypes/inventories/potioneffects/blockdatas/enchantmenttypes%	(type|class) of %object%	0
+expression	[the] length of %strings%	length of %string%	0
+expression	[the] (nearest|closest) %*entitydatas% [[relative] to %entity/location%]	[the] (nearest|closest) %entitydatas% [[relative] to %entity/location%]	0
+expression	[the] %*entitydatas% (nearest|closest) [to %entity/location%]	[the] %entitydatas% (nearest|closest) [to %entity/location%]	0
+condition	%locations% (is|are) ([contained] in|part of) [[the] region] %regions%	%locations% (is|are) ([contained] in|part of) [the] region[s] %regions%	0
+condition	%locations% (is|are)(n't| not) (contained in|part of) [[the] region] %regions%	%locations% (is|are)(n't| not) (contained in|part of) [the] region[s] %regions%	0
+event	(:server|skript) (start|load|enable)	(server|skript) (start|load|enable)	0
+event	(:server|skript) (stop|unload|disable)	(server|skript) (stop|unload|disable)	0
+event	(step|walk)[ing] (on|over) %*itemtypes%	(step|walk)[ing] (on|over) %itemtypes%	0
+event	world init[ialization] [of %-worlds%]	world init[ialization|ialisation] [of %-worlds%]	0
+event	vehicle entity collision [(with|of) [a[n]] %-entitydatas%]	vehicle (collision|entity collision) [(with|of) [a[n]] %-entitydatas%]	0
+event	weather change [to %-weathertypes%]	weather change to %-weathertypes%	0
+event	[player] inventory(-| )click[ing] [[at] %-itemtypes%]	[player] inventory[ |-]click[ing] [[at] %-itemtypes%]	0
+effect	step (game|server) [if frozen] [by] %timespan%	step [the] (game|server) [if frozen] [by] %timespan%	0
+effect	stop stepping (game|server)	stop stepping [the] (game|server)	0
+effect	request (game|server) to sprint %timespan%	request [the] (game|server) to sprint %timespan%	0
+effect	stop sprinting (game|server)	stop sprinting [the] (game|server)	0
+expression	[[a] new] damage source (of|from) %damagetype% [caused by %-entity%] [directly (by|from) %-entity%] [at %-location%]	[a] [new] damage source (of|from) %objects%[ caused by %-entity%][ directly (by|from) %-entity%][ at %-location%]	0
+expression	title of %players%'[s] [score|:fast]board[s]	title of %players%'[s] [score|fast]board[s]	0
+expression	title of [score|:fast]board of %players%	title of [score|fast]board of %players%	0
+expression	line %number% of %players%'[s] [score|:fast]board[s]	line %number% of %players%'[s] [score|fast]board[s]	0
+expression	line %number% of [score|:fast]board[s] of %players%	line %number% of [score|fast]board[s] of %players%	0
+effect	make %players% see [front|:back] sign lines (at|of) %blocks% as %textcomps% [with color %-color%] [glowing:and glowing]	make %players% see [front|back] sign lines (at|of) %blocks% as %textcomps% [with color %-color%] [and glowing]	0
+effect	component [:regex] replace [:first] %strings% with %object% in %~textcomps% [case:with case sensitivity]	component regex replace first %strings% with %object% in %~textcomps% with case sensitivity	0
+expression	line %integer% of [the] component [item] lore of %itemstack/itemtype/slot%	line %integer% of [the] component [item] lore of %objects%	0
+expression	[a] [new] hover event showing %strings/textcomps/itemstacks/entities%	[a] [new] hover event showing %objects%	0
+expression	page %number% of [book] %itemtype%	[book] page %integer% of %itemtypes%	0
+expression	[a] [new] (text|:rawtext) component[s] (from|of) %strings%	[a] [new] (text|rawtext) component[s] (from|of) %strings%	0
+expression	mini[ ]message from %string% [with [resolver[s]] %-tagresolvers%]	mini[ ]message from %strings%[ with [resolver[s]] %-objects%]	0
+expression	merge components %textcomps/strings% [[join[ed]] (with|using) %-textcomp/string%]	merge components %objects%[ [join[ed]] (with|using) %-object%]	0
+expression	[text] component children of %textcomps%	[text] component children of %objects%	0
+event	async chat	async [player] chat	0
+condition	team[s] [named|with id] %strings% [(of|for) %scoreboard%] (is|are) registered	team[s] [named|with id] %strings% [(of|for) %-scoreboard%] (is|are) registered	0
+condition	team[s] [named] %strings% [(of|for) %scoreboard%] (isn't|is not|are not|aren't) registered	team[s] [named|with id] %strings% [(of|for) %-scoreboard%] (isn't|is not|are not|aren't) registered	0
+condition	[the] scores of %criterias/objectives% are modifiable	[the] scores of %objects% are modifiable	0
+condition	[the] scores of %criterias/objectives% (aren't|are not) modifiable	[the] scores of %objects% (aren't|are not) modifiable	0
+expression	all teams [(of|from) %scoreboard%]	all teams [(of|from) %-scoreboard%]	0
+expression	objective [:component] display name of %objective%	objective [component] display name of %objective%	0
+expression	objective (with id|from [id]) %string% [(from|of) %scoreboard%]	objective (with id|from [id]) %string% [(from|of) %-scoreboard%]	0
+expression	team (named|with id) %string% [(of|from) %scoreboard%]	team (named|with id) %string% [(of|from) %-scoreboard%]	0
+expression	objective[s] (from|by) [display[ ]]slot[s] %displayslots% [(of|from) %scoreboards%]	objective[s] (from|by) [display[ ]]slot[s] %objects% [(of|from) %-scoreboards%]	0
+expression	[all] team entries [string:as strings] of %team%	[all] team entries [as strings] of %team%	0
+expression	[all] team entries of %team% [string:as strings]	[all] team entries [as strings] of %team%	0
+expression	%team%'[s] team entries [string:as strings]	%team%'[s] team entries [as strings]	0
+expression	team of %entity% [(of|from) %scoreboard%]	team of %entity% [(of|from) %-scoreboard%]	0
+effect	open merchant %merchant/entity% to %player%	open merchant %objects% to %player%	0
+expression	[all] merchant recipes of %merchants/entities%	[all] merchant recipes of %objects%	0
+expression	merchant recipe %number% of %merchants/entities%	merchant recipe %number% of %objects%	0
+expression	[new ]merchant named %string% [to (copy|clone) %-merchant%]	[new ]merchant named %string%[ to (copy|clone) %-objects%]	0
+effect	register [new] stone[ ]cutt(ing|er) recipe for %itemtype% (using|with ingredient) %itemtype/recipechoice% with id %string% [in group %-string%]	register [new] stone[ ]cutt(ing|er) recipe for %itemtype% (using|with ingredient) %itemtype% with id %string% [in group %-string%]	0
+condition	%advancementpro% (isn't|is not) done	%advancementpro% isn't done	0
+expression	%advancement%'[s] criteria	%advancements%'[s] criteria	0
+effect	make %player% break %blocks%	make %players% break %blocks%	0
+effect	make %entities% (1:appear|disappear) (for|to|from) %players%	make %entities% (appear|disappear) (for|to|from) %players%	0
+effect	[:force] update %blockstates% [physics:without (neighbour|physics) updates]	force update %blockstates% without (neighbour|physics) updates	0
+effect	reset spawner timer [of %blocks%]	reset spawner timer [of %-blocks%]	0
+effect	disconnect %players/playerconnections% [due to %-textcomponent%]	disconnect %players%[ due to %object%]	0
+effect	make %livingentities% start using item [in %-equipmentslot%]	make %livingentities% start using item[ in %-objects%]	0
+effect	send [the] resource pack [from [[the] URL]] %string% with (uuid|id) %string% [with hash %-string%] [with prompt %-string%] to %players% [force:with force]	send [the] resource pack [from [[the] URL]] %string% with (uuid|id) %string%[ with hash %-string%][ with prompt %-string%] to %players%[ with force]	0
+effect	unload chunk at %number%,[ ]%number% (in|of) [world] %world% [nosave:without saving]	unload chunk at %number%,[ ]%number% (in|of) [world] %world% [without saving]	0
+effect	(make|force) %players% [to] drop [all:all of] [their] held item[s]	(make|force) %players% [to] drop [their] held item[s]	0
+condition	entity storage of %block% is full	[the] entity storage of %blocks% (is|are) full	0
+condition	entity storage of %block% is(n't| not) full	[the] entity storage of %blocks% (isn't|is not|aren't|are not) full	0
+condition	%players/playerconnections% (is|are) transferred	%players% (is|are) transferred	0
+condition	%players/playerconnections% (is|are)(n't| not) transferred	%players% (is|are)(n't| not) transferred	0
+condition	%entities/blocks/locations% (is|are)[neg:n't] owned by current region	%entities/blocks/locations% is owned by current region	0
+condition	%entities% (would|will) collide (with|at) %entity/location/block%	%entities% (would|will) collide (with|at) %objects%	0
+condition	%blocks/blockdatas/itemtypes% can random[ly] tick	%objects% can random[ly] tick	0
+condition	%blocks/blockdatas/itemtypes% (can't|cannot) random[ly] tick	%objects% (can't|cannot) random[ly] tick	0
+condition	%entities% (isn't|are not) tracked by %players%	%entities% (isn't|are not|aren't) tracked by %players%	0
+condition	server (is not|isn't) paused	server is paused	1
+condition	hit (is|1:(isn't|is not)) [a] critical	hit is [a] critical	1
+expression	consumed item	[the] consumed item	0
+expression	[the] knockback (:attacker|victim)	knockback (attacker|victim)	0
+expression	chunk at [coord[inate]s] %number%,[ ]%-number% [(in|of) %world%] [nogen:without (generating|loading)]	chunk at [coord[inate]s] %number%,[ ]%-number% [(in|of) %world%] [without (generating|loading)]	0
+expression	chunk from key %number% [(in|of) %world%] [nogen:without (generating|loading)]	chunk from key %number% [(in|of) %world%] [without (generating|loading)]	0
+expression	shoot force	bow force|shot force|shoot force|launch force	0
+expression	shot force	bow force|shot force|shoot force|launch force	0
+expression	launch force	bow force|shot force|shoot force|launch force	0
+expression	bow force	bow force|shot force|shoot force|launch force	0
+expression	chunk (:x|z) of %chunk%	chunk (x|z) of %chunk%	0
+expression	[the] knockback velocity	knockback velocity	0
+expression	(current|:last [created]) task id	(current|last [created]) task id	0
+expression	(minecraft|mc|namespaced|resource)[ ](key|id[entifier]|location)[s] [(from|of)] %objects%	[the] (minecraft|mc|namespaced|resource)[ ](key|id[entifier]|location)[s] [(from|of)] %objects%	0
+expression	server platform	[the] server platform	0
+expression	average tick time	[the] average tick time	0
+expression	item[ ]type[s] (from|of) %namespacedkeys/blockdatas%	item type[s] (from|of) %namespacedkeys/blockdatas%	0
+event	[player] shear entity	player shear entity	0
+event	[player] stop using item	[player] (stop|end) (using item|item use)	0
+event	player velocity change	player velocity change[d]	0
+event	entity changed pose	entity (changed pose|pose change)	0
+event	world game[ ]rule change	world[ ]game[ ]rule change	0
+effect	resize [:full] bound %bound% (within|between) %block/location% and %block/location%	resize full bound %bound% (within|between) %block/location% and %block/location%	0
+expression	lesser (x|1:y|2:z) coord[inate] of %bounds%	lesser x coord[inate] of %bounds%	0
+expression	greater (x|1:y|2:z) coord[inate] of %bounds%	greater x coord[inate] of %bounds%	0
+expression	[(all [[of] the]|the)] bound %*entitydatas% (of|in|within) %bounds%	[(all [[of] the]|the)] bound %entitydatas% (of|in|within) %bounds%	0
+expression	[(all [[of] the]|the)] %*entitydatas% (of|in|within) bound[s] %bounds%	[(all [[of] the]|the)] %entitydatas% (of|in|within) bound[s] %bounds%	0
+condition	%itemstacks/itemtypes/slots% (has|neg:doesn't have) %datacomponenttypes% (item|data) component	%itemstacks/itemtypes/slots% (has|neg:doesn't have) %datacomponenttypes% (item|data) component[s]	0
+expression	[the] intangible projectile component of %itemstacks/itemtypes/slots%	[the] intangible projectile component of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] intangible projectile component	%itemstacks/itemtypes%'[s] intangible projectile component	0
+expression	[the] min[imum] attack charge [component] of %itemstacks/itemtypes/slots%	[the] min[imum] attack charge [component] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] min[imum] attack charge [component]	%itemstacks/itemtypes%'[s] min[imum] attack charge [component]	0
+expression	bundle contents of %itemtypes%	bundle contents of %itemstacks/itemtypes%	0
+expression	[the] dyed color [component] of %itemstacks/itemtypes/slots%	[the] dyed color [component] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] dyed color [component]	%itemstacks/itemtypes%'[s] dyed color [component]	0
+expression	[the] enchantable component of %itemstacks/itemtypes/slots%	[the] enchantable component of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] enchantable component	%itemstacks/itemtypes%'[s] enchantable component	0
+expression	[the] glider component of %itemstacks/itemtypes/slots%	[the] glider component of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] glider component	%itemstacks/itemtypes%'[s] glider component	0
+expression	[the] item model of %itemstacks/itemtypes/slots%	[the] item model of %itemstacks/itemtypes%	0
+expression	[the] max stack size component of %itemstacks/itemtypes/slots%	[the] max stack size component of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] max stack size component	%itemstacks/itemtypes%'[s] max stack size component	0
+expression	[the] repair cost component of %itemstacks/itemtypes/slots%	[the] repair cost component of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] repair cost component	%itemstacks/itemtypes%'[s] repair cost component	0
+expression	[the] [enchantment] glint [override] of %itemstacks/itemtypes/slots%	[the] [enchantment] glint [override] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] [enchantment] glint [override]	%itemstacks/itemtypes%'[s] [enchantment] glint [override]	0
+effect	register virtual furnace recipe for %itemtype% using %itemtype% [with cooktime %-timespan%]	register virtual furnace recipe for %itemtype% using %itemtype%[ with cooktime %-timespan%]	0
+effect	register all virtual (furnace|1:smoker|2:blast furnace) recipes	register all virtual (furnace|smoker|blast furnace) recipes	0
+expression	virtual furnace (named|with name) %string% [with [[furnace ]properties] %-machineproperty%]	virtual furnace (named|with name) %string%[ with [[furnace ]properties] %-objects%]	0
+expression	[virtual] furnace properties with cook speed multiplier %number% and [with] fuel speed multiplier %number%	[virtual] furnace properties [[and ]with cook speed multiplier %number%][ [and ]with fuel speed multiplier %number%]	0
+expression	default (furnace|1:blast furnace|2:smoker) properties	default (furnace|blast furnace|smoker) properties	0
+effect	(lerp|draw|make) %number% [of] %minecraftparticle% [particle] [using %-object%] %directions% %locations% [with (delta|offset) %-vector%] [with extra %-number%] [(1:with force)] [(for|to) %-players%]	(lerp|draw|make) %number% [of] %minecraftparticle% [particle] [using %-object%] %directions% %locations% [with (delta|offset) %-vector%] [with extra %-number%] [with force] [(for|to) %-players%]	0
+condition	%nbtcompounds% (isn't|is not|aren't|are not) [a[n]] (blank|empty) nbt compound	%nbtcompounds% (is|are) [a[n]] (blank|empty) nbt compound	1
+condition	%nbtcompounds% (isn't|is not|aren't|are not) [nbt] tag %string%	%nbtcompounds% (is|are) [nbt] tag %string%	1
+expression	%itemtype% with [:custom] [[item( |-)]nbt] %nbtcompound%	%itemtypes% with [custom] item nbt %nbtcompound%	0
+expression	pretty nbt (of|from) %nbtcompounds% [(with|using) split %-string%]	pretty nbt (of|from) %nbtcompounds%[ (with|using) split %-string%]	0
+expression	nbt [compound] [:copy] (of|from) file[s] %strings%	nbt [compound] [copy] (of|from) file[s] %strings%	0
+effect	make %livingentities% sense [a] disturbance %direction% %location%	make %livingentities% sense [a] disturbance %directions% %locations%	0
+expression	[the] [custom] player [hover|sample] list	[the] [custom] [player|server] (hover|sample) ([message] list|message)	0
+expression	[:offline[ ]]player[s] from %uuids%	offline player[s] from %uuids%	0
+expression	[a] [new] (text|:rawtext) component[s] (from|of) %strings%	[a] [new] (text|rawtext) component[s] (from|of) %strings%	0
+section	register transmute recipe	register [a] [new] transmute recipe	0
+section	register [a] [new] smithing [transform] recipe	register [a] [new] smithing transform recipe	0
+section	(minecraft|mc|skbee|le) spawn [%number% of] %minecraftentitytypes/namespacedkeys/strings% [%directions% %locations%]	(minecraft|mc|skbee|le) spawn [%number% of] %strings% [%directions% %locations%]	0
+section	apply [:transient] attribute modifier to %itemtypes/livingentities%	apply transient attribute modifier to %itemtypes/livingentities%	0
+effect	make %displays% visible through (blocks|walls)	make %entities% visible through (blocks|walls)	0
+effect	force %displays% to be visible through (blocks|walls)	force %entities% to be visible through (blocks|walls)	0
+effect	(prevent|block) %displays% from being (visible|seen) through (blocks|walls)	(prevent|block) %entities% from being (visible|seen) through (blocks|walls)	0
+effect	(apply|add) (drop|text) shadow to [[the] text of] %displays%	(apply|add) text shadow to [text of] %entities%	0
+effect	(apply|add) (drop|text) shadow to %displays%'[s] text	(apply|add) text shadow to [text of] %entities%	0
+effect	make %entities% (not |un)responsive	make %entities% (unresponsive|not responsive)	0
+effect	(launch|deploy) [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]	deploy [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]	0
+condition	%entities% (is|are) on [the] ground	%players% (is|are) on ground	0
+condition	%entities% (isn't|is not|aren't|are not) on [the] ground	%players% (is|are) on ground	1
+condition	%livingentities% (is|are) sneezing	%entities% (is|are) sneezing	0
+condition	%livingentities% (isn't|is not|aren't|are not) sneezing	%entities% (is|are) sneezing	1
+condition	%livingentities% (is|are) rolling	%entities% (is|are) rolling	0
+condition	%livingentities% (isn't|is not|aren't|are not) rolling	%entities% (is|are) rolling	1
+condition	%livingentities% (is|are) shivering	%entities% (is|are) shivering	0
+condition	%livingentities% (isn't|is not|aren't|are not) shivering	%entities% (is|are) shivering	1
+condition	%livingentities% (is|are) sleeping	%players% (is|are) sleeping	0
+condition	%livingentities% (isn't|is not|aren't|are not) sleeping	%players% (is|are) sleeping	1
+condition	%livingentities% (is|are) dancing	%entities% (is|are) dancing	0
+condition	%livingentities% (isn't|is not|aren't|are not) dancing	%entities% (is|are) dancing	1
+condition	%livingentities% (is|are) (sheared|shorn)	%entities% (is|are) sheared|shorn	0
+condition	%livingentities% (isn't|is not|aren't|are not) (sheared|shorn)	%entities% (is|are) sheared|shorn	1
+condition	%livingentities% (is|are) climbing	%entities% (is|are) climbing	0
+condition	%livingentities% (isn't|is not|aren't|are not) climbing	%entities% (is|are) climbing	1
+condition	%livingentities% (is|are) eating	%entities% (is|are) eating	0
+condition	%livingentities% (isn't|is not|aren't|are not) eating	%entities% (is|are) eating	1
+condition	%locations% (isn't|is not|aren't|are not) within %number% (block|metre|meter)[s] (around|of) %locations%	%locations% (is|are) within %number% (block|metre|meter)[s] (around|of) %locations%	1
+condition	%livingentities% (is|are) gliding	%players% (is|are) gliding	0
+condition	%livingentities% (isn't|is not|aren't|are not) gliding	%players% (is|are) gliding	1
+condition	%livingentities% (is|are) on (its|their) back[s]	%entities% (is|are) on (its|their) back[s]	0
+condition	%livingentities% (isn't|is not|aren't|are not) on (its|their) back[s]	%entities% (is|are) on (its|their) back[s]	1
+condition	%inventories% (can hold|ha(s|ve) [enough] space (for|to hold)) %itemtypes%	%objects% has enough space for %itemstack%	0
+condition	%inventories% (can(no|')t hold|(ha(s|ve) not|ha(s|ve)n't|do[es]n't have) [enough] space (for|to hold)) %itemtypes%	%inventories% (cannot hold|can't hold|doesn't have [enough] space (for|to hold)|has not [enough] space (for|to hold)) %itemtypes%	0
+condition	%livingentities% (is|are) charging [a] fireball	%entities% (is|are) charging [a] fireball	0
+condition	%livingentities% (isn't|is not|aren't|are not) charging [a] fireball	%entities% (is|are) charging [a] fireball	1
+condition	%offlineplayers% (is|are) [[a] server|an] op[erator][s]	%players% (is|are) op	0
+condition	%offlineplayers% (isn't|is not|aren't|are not) [[a] server|an] op[erator][s]	%players% (is|are) op	1
+condition	%livingentities% (is|are) jumping	%entities% (is|are) jumping	0
+condition	%livingentities% (isn't|is not|aren't|are not) jumping	%entities% (is|are) jumping	1
+condition	%livingentities% (is|are) (:left|right)( |-)handed	%entities% (is|are) (:left|right)( |-)handed	0
+condition	%livingentities% (isn't|is not|aren't|are not) (:left|right)( |-)handed	%entities% (is|are) (:left|right)( |-)handed	1
+condition	%livingentities% (is|are) riptiding	%entities% (is|are) riptiding	0
+condition	%livingentities% (isn't|is not|aren't|are not) riptiding	%entities% (is|are) riptiding	1
+condition	%livingentities% (is|are) screaming	%entities% (is|are) screaming	0
+condition	%livingentities% (isn't|is not|aren't|are not) screaming	%entities% (is|are) screaming	1
+condition	%livingentities% (is|are) dashing	%entities% (is|are) dashing	0
+condition	%livingentities% (isn't|is not|aren't|are not) dashing	%entities% (is|are) dashing	1
+condition	%livingentities% (is|are) tameable	%entities% (is|are) tameable	0
+condition	%livingentities% (isn't|is not|aren't|are not) tameable	%entities% (is|are) tameable	1
+condition	%livingentities% (is|are) swimming	%players% (is|are) swimming	0
+condition	%livingentities% (isn't|is not|aren't|are not) swimming	%players% (is|are) swimming	1
+expression	[the] (:(tick|second|minute|hour|day|week|month|year))s of %timespans%	weeks of %timespan%	0
+expression	%timespans%'[s] (:(tick|second|minute|hour|day|week|month|year))s	%objects%'[s] days	0
+expression	%livingentities%'[s] target[[ed] %-*entitydata%] [blocks:ignoring blocks] [[with|at] [a] ray[ ]size [of] %-number%]	[the] target[[ed] %-*entitydata%] [of %livingentities%] [blocks:ignoring blocks] [[with|at] [a] ray[ ]size [of] %-number%]	0
+expression	[the] [unicode|character] code([ ]point| position) of %strings%	(unicode|character code|code point) of %string%	0
+expression	[the] (money|balance|[bank] account) of %offlineplayers%	balance of %player%	0
+effect	make %entity% damage %livingentities% by %number%	make %livingentities% damage %entities% by %number% [heart[s]]	0
+expression	[all [[of] the]|the] %*entitydatas% in [beacon] effect range of %blocks%	[the] %*entitydatas% in [beacon] effect range of %blocks%	0
+event	[player] elytra boost	elytra boost	0
+expression	%itemtypes%'[s] bundle contents	%itemstacks/itemtypes%'[s] bundle contents	0
+expression	[the] tool[ ]tip style [component] of %itemstacks/itemtypes/slots%	[the] tool[ ]tip style [component] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] tool[ ]tip style [component]	%itemstacks/itemtypes%'[s] tool[ ]tip style [component]	0
+expression	container component [items] of %itemstacks/itemtypes/slots%	container component [items] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] item model	%itemstacks/itemtypes%'[s] item model	0
+expression	charged projectiles [component] of %itemstacks/itemtypes/slots%	charged projectiles [component] of %itemstacks/itemtypes%	0
+expression	%itemstacks/itemtypes/slots%'[s] charged projectiles [component]	%itemstacks/itemtypes%'[s] charged projectiles [component]	0
+effect	set (nbt[(-| )]block|tile[(-| )]entity) %directions% %locations% to %itemtype/blockdata% with [nbt] %nbtcompound%	set tile[(-| )]entity %directions% %locations% to %itemtype/blockdata% with [nbt] %nbtcompound%	0
+expression	%entities%'[s] vehicle[s]	[the] vehicle[s] of %entities%	0
+expression	[the] (damage[s] [value[s]]|1:durabilit(y|ies)) of %itemtypes/itemstacks/slots%	%itemtypes/itemstacks/slots%'[s] (damage[s] [value[s]]|1:durabilit(y|ies))	0
+expression	at	π	0
+expression	[an] (infinite|permanent) [:ambient] %potioneffecttype% [[of tier] %-number%] [potion [effect]]	[an] (infinite|permanent) [:ambient] potion effect of %potioneffecttype% [[of tier] %-number%]	0
+expression	%worlds%'[s] game[ ]tick[s]	[the] game[ ]tick[s] of %worlds%	0
+expression	%blockstates%'[s] block[ ]state block[ ]data[s]	[the] block[ ]state block[ ]data[s] of %blockstates%	0
+expression	%blocks%'[s] (captured|block)[ ]state[s]	[the] (captured|block)[ ]state[s] of %blocks%	0
+expression	[all [[of] the]|the] [-1:temporary|1:non[-| ]temporary] bound[s] [:id[s]] at %locations%	[all [[of] the]|the] non[-| ]temporary bound id[s] at %locations%	0
+expression	[all] [1:temporary|2:non[-| ]temporary] bound[s] [id:id[s]] [in %-worlds%]	[all] non[-| ]temporary bound id[s] [in %-worlds%]	0
+effect	clear [score|:fast]board[s] of %players%	clear %players%'[s] [score|fast]board[s]	0
+effect	clear %players%'[s] [score|:fast]board[s]	clear %players%'[s] [score|fast]board[s]	0
+effect	component [:regex] replace [:first] %strings% in %~textcomps% with %object% [case:with case sensitivity]	component regex replace first %strings% in %~textcomps% with %object% with case sensitivity	0
+expression	item[s] (from|of) nbt[s] %nbtcompounds%	nbt item[s] (from|of) %nbtcompounds%	0
+condition	%equippablecomponents% (will not|won't) (lose durability|be damaged) (on [wearer['s]] injury|when [[the] wearer [is]] (hurt|injured|damaged))	%equippablecomponents% will (lose durability|be damaged) (on [wearer['s]] injury|when [[the] wearer [is]] (hurt|injured|damaged))	1
+condition	%itementities% will (despawn naturally|naturally despawn)	%itementies% will (despawn naturally|naturally despawn)	0
+condition	%itementities% (will not|won't) (despawn naturally|naturally despawn)	%itementies% (will not|won't) (despawn naturally|naturally despawn)	0
+condition	%itementities% can (despawn naturally|naturally despawn)	%itementies% can (despawn naturally|naturally despawn)	0
+condition	%itementities% (can't|cannot|can not) (despawn naturally|naturally despawn)	%itementies% (can't|cannot|can not) (despawn naturally|naturally despawn)	0
+condition	%entities% (wouldn't|would not|will not) collide (with|at) %entity/location/block%	%entities% (would|will) collide (with|at) %objects%	1
+effect	(launch|deploy) [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]	launch [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]	0
+effect	[:force] (play|show|draw) %gameeffects/particles% [%-directions% %locations%] [as %-player%]	[:force] (play|show|draw) %objects% [%-directions% %locations%] [as %-player%]	0
+effect	[:force] (play|show|draw) %gameeffects/particles% [%-directions% %locations%] (for|to) %-players% [as %-player%]	[:force] (play|show|draw) %objects% [%-directions% %locations%] (for|to) %-players% [as %-player%]	0
+effect	(play|show|draw) %gameeffects% [%-directions% %locations%] (in|with) [a] [view] (radius|range) [of] %number%	(play|show|draw) %objects% [%-directions% %locations%] (in|with) [a] [view] (radius|range) [of] %number%	0
+effect	(play|show|draw) %entityeffects% on %entities%	(play|show|draw) %objects% on %entities%	0
+condition	[the] respawn location (was|is)[1:(n'| no)t] [a] (:bed|respawn anchor)	[the] respawn location (was|is)[1:(n't| not)] [a] (:bed|respawn anchor)	0
+condition	[score|:fast]board of %player% is (on|true)	scoreboard of %players% is (on|true)	0
+condition	[score|:fast]board of %player% is (off|false)	scoreboard of %players% is (off|false)	0
+condition	[score|:fast]board of %player% is(n't| not) on	scoreboard of %players% is(n't| not) on	0
+event	block damag(ing|e)	block damag(e|ing) [of %-itemtypes%]	0
+event	unknown command	(unknown|non-existent) command [execution]	0
+event	entity pose change	entity (changed pose|pose change)	0
+effect	(launch|deploy) [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]	launch [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]
+expression	[:full] [:vanilla] [:custom] nbt [compound] [:copy] (of|from) %objects%	nbt compound [copy] (of|from) %objects%
+expression	%loottables%'[s] loot [(with|using) [[loot] context] %-lootcontext%]	[the] loot of %loottables% [(with|using) [[loot] context] %-lootcontext%]
+expression	tag[ ]key values of %tagkey%	[the] tag (contents|values) of %minecrafttag%
+expression	[new] armor trim (of|from|using) %trimmaterial% (and|with) %trimpattern%	[new] armor trim (of|from|using) %string% (and|with) %string%
+expression	[:default] [:transient] %attributetype% [attribute] modifier[:s] of %itemtypes/livingentities%	%attributetype% [attribute] modifier[s] of %itemtypes/livingentities%

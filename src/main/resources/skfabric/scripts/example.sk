@@ -1,0 +1,5 @@
+# SkFabric starter example. Safe to edit or delete.
+command /skfabric_help:
+    trigger:
+        send "&6SkFabric &7is running." to sender
+        send "&7Scripts live in &fskfabric/scripts" to sender
