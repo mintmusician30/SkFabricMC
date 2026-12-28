@@ -513,7 +513,7 @@ public final class SkBeeRemainingMinecraft {
         for (int i = 0; i < n; i++) for (Object t : types.all(c)) {
             if (!(t instanceof EntityType<?> type)) continue;
             if (!Limits.allowSpawn()) throw new SkriptException("Too many entities spawned this tick (limit " + Limits.maxSpawnsPerTick + ")");
-            Entity e = type.create(l.level(), EntitySpawnReason.COMMAND);
+            Entity e = Mc.createEntity(type, l.level(), EntitySpawnReason.COMMAND);
             if (e == null) throw new SkriptException("Can't spawn that");
             e.setPos(l.x(), l.y(), l.z());
             NbtExtra.mergeEntity(e, tag(nbt.one(c)));

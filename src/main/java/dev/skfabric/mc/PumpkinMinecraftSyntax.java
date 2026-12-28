@@ -479,7 +479,7 @@ public final class PumpkinMinecraftSyntax {
             }
             case 89 -> {
                 Loc loc = lastLocation(a, c); if (loc == null) throw new SkriptException("Lightning requires a location");
-                Entity bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(loc.level(), EntitySpawnReason.COMMAND);
+                Entity bolt = Mc.createEntity(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, loc.level(), EntitySpawnReason.COMMAND);
                 if (bolt != null) { bolt.setPos(loc.x(), loc.y(), loc.z()); loc.level().addFreshEntity(bolt); }
             }
             case 92 -> {

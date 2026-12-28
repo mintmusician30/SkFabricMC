@@ -126,18 +126,31 @@ public final class PumpkinBatch12Minecraft {
                 return l.add(o[0] * n, o[1] * n, o[2] * n); }));
         }
         String rel = "[%-number% [(block|met(er|re))[s]]] ";
-        expr(rel + "(in[ ]front [of]|forward[s]) %entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 1, 0)));
-        expr(rel + "(behind|backwards) %entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, -1, 0)));
-        expr(rel + "[to the] right [of] %entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, 1)));
-        expr(rel + "[to the] left [of] %entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, -1)));
+        expr(rel + "(in[ ]front [of]|forward[s]) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 1, 0)));
+        expr(rel + "(behind|backwards) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, -1, 0)));
+        expr(rel + "[to the] right [of] %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, 1)));
+        expr(rel + "[to the] left [of] %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, -1)));
+        for (String pfx : new String[]{"location ", "location at "}) {
+            expr(pfx + "%number% block[s] (in[ ]front [of]|forward[s]) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 1, 0)));
+            expr(pfx + "%number% block[s] (behind|backwards) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, -1, 0)));
+            expr(pfx + "%number% block[s] (to the right of|right of|to the right|right) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, 1)));
+            expr(pfx + "%number% block[s] (to the left of|left of|to the left|left) %location/entity%", a -> Expr.fn(c -> relative(a[0], a[1], c, 0, -1)));
+        }
     }
 
     private static Object relative(Expr num, Expr who, Ctx c, int fwd, int right) {
-        Entity e = Mc.of(who, c, Entity.class).stream().findFirst().orElse(null);
-        if (e == null || !(e.level() instanceof ServerLevel lv)) return null;
-        double n = Mc.num(num, c, 1.0), yaw = e.getYRot();
-        double[] f = PumpkinBatch12.forward(yaw), r = PumpkinBatch12.right(yaw);
-        return new Loc(lv, e.getX() + (f[0] * fwd + r[0] * right) * n, e.getY(), e.getZ() + (f[2] * fwd + r[2] * right) * n, e.getYRot(), e.getXRot());
+        Object target = who == null ? null : who.one(c);
+        double n = Mc.num(num, c, 1.0);
+        if (target instanceof Entity e) {
+            if (!(e.level() instanceof ServerLevel lv)) return null;
+            double yaw = e.getYRot();
+            double[] f = PumpkinBatch12.forward(yaw), r = PumpkinBatch12.right(yaw);
+            return new Loc(lv, e.getX() + (f[0] * fwd + r[0] * right) * n, e.getY(), e.getZ() + (f[2] * fwd + r[2] * right) * n, e.getYRot(), e.getXRot());
+        }
+        Loc l = Mc.locOf(target);
+        if (l == null) return null;
+        double[] f = PumpkinBatch12.forward(l.yaw()), r = PumpkinBatch12.right(l.yaw());
+        return l.add((f[0] * fwd + r[0] * right) * n, 0, (f[2] * fwd + r[2] * right) * n);
     }
 
     private static void dead(List<LivingEntity> l, boolean on) { for (LivingEntity e : l) if (e instanceof net.minecraft.world.entity.animal.axolotl.Axolotl x) x.setPlayingDead(on); }

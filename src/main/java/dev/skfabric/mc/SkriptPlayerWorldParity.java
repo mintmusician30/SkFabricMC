@@ -73,7 +73,7 @@ public final class SkriptPlayerWorldParity {
             if (o instanceof Blk b) { BlockState s = b.level().getBlockState(b.pos()); if (s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getName(); if (s.hasProperty(BlockStateProperties.FACING)) return s.getValue(BlockStateProperties.FACING).getName(); }
             return null; }, null);
 
-        expr("[the] (location|position) [at] [(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[)][ in %-world%]", a -> Expr.fn(c -> {
+        expr("[the] (location|position) at [(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[)][ in %-world%]", a -> Expr.fn(c -> {
             ServerLevel w = a[3] != null ? McEffects.world(a[3], c) : c.get("world") instanceof ServerLevel cw ? cw : Mc.server == null ? null : Mc.server.overworld();
             if (w == null || a.length < 3 || a[0] == null || a[1] == null || a[2] == null) return null; return new Loc(w, Types.toNum(a[0].one(c)), Types.toNum(a[1].one(c)), Types.toNum(a[2].one(c)), 0f, 0f); }));
 

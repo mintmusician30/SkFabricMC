@@ -35,26 +35,51 @@ public final class SkriptPropertyPatternRegistrations {
         exprDetailed(pattern, (a, source) -> {
             Expr t = target < a.length ? a[target] : null;
             String runtimeKey = propName(source);
-            return Expr.fn(c -> {
-                List<Object> out = new ArrayList<>();
-                if (t == null) return out;
-                List<String> tryKeys = new ArrayList<>();
-                if (Props.find(runtimeKey) != null) tryKeys.add(runtimeKey);
-                for (String k : keys) if (!tryKeys.contains(k)) tryKeys.add(k);
-                for (Object o : t.all(c)) {
-                    for (String k : tryKeys) {
-                        Props.Def d = Props.find(k);
-                        if (d == null) continue;
-                        Object v;
-                        try { v = d.get().apply(o); } catch (RuntimeException e) { continue; }
-                        if (v == null) continue;
-                        if (v instanceof Iterable<?> it) for (Object x : it) if (x != null) out.add(x);
-                        else out.add(v);
-                        break;
+            List<String> tryKeys = new ArrayList<>();
+            if (Props.find(runtimeKey) != null) tryKeys.add(runtimeKey);
+            for (String k : keys) if (!tryKeys.contains(k)) tryKeys.add(k);
+            return new Expr() {
+                public boolean changeable() {
+                    for (String k : tryKeys) { Props.Def d = Props.find(k); if (d != null && d.set() != null) return true; }
+                    return false;
+                }
+                public List<Object> all(Ctx c) {
+                    List<Object> out = new ArrayList<>();
+                    if (t == null) return out;
+                    for (Object o : t.all(c)) {
+                        for (String k : tryKeys) {
+                            Props.Def d = Props.find(k);
+                            if (d == null) continue;
+                            Object v;
+                            try { v = d.get().apply(o); } catch (RuntimeException e) { continue; }
+                            if (v == null) continue;
+                            if (v instanceof Iterable<?> it) { for (Object x : it) if (x != null) out.add(x); }
+                            else out.add(v);
+                            break;
+                        }
+                    }
+                    return out;
+                }
+                public void change(Ctx c, Mode m, List<Object> v) {
+                    if (t == null) return;
+                    for (Object o : t.all(c)) {
+                        boolean done = false;
+                        for (String k : tryKeys) {
+                            Props.Def d = Props.find(k);
+                            if (d == null || d.set() == null) continue;
+                            switch (m) {
+                                case SET -> d.set().accept(o, v.isEmpty() ? null : v.get(0));
+                                case DELETE -> d.set().accept(o, null);
+                                case ADD -> { Object cur = d.get().apply(o); for (Object x : v) cur = Types.add(cur, x); d.set().accept(o, cur); }
+                                case REMOVE -> { Object cur = d.get().apply(o); for (Object x : v) cur = Types.sub(cur, x); d.set().accept(o, cur); }
+                            }
+                            done = true;
+                            break;
+                        }
+                        if (!done) throw new SkriptException("This can't be changed");
                     }
                 }
-                return out;
-            });
+            };
         });
     }
 

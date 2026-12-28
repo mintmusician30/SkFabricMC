@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
@@ -55,12 +56,9 @@ public final class SkBeeGapSyntax {
         int best = 6; long bd = Long.MAX_VALUE; for (int i = 0; i < ref.length; i++) { long dr = ((rgb >> 16) & 255) - ref[i][0], dg = ((rgb >> 8) & 255) - ref[i][1], db = (rgb & 255) - ref[i][2]; long d = dr * dr + dg * dg + db * db; if (d < bd) { bd = d; best = i; } }
         return cs[best];
     }
-    private static net.minecraft.server.bossevents.CustomBossEvent newBar(Ctx c, String id, Component title) {
+    private static ServerBossEvent newBar(Ctx c, String id, Component title) {
         if (Mc.server == null) throw new SkriptException("The server is not running");
-        Identifier key = id == null ? Mc.id("skfabric:bar_" + UUID.randomUUID().toString().replace("-", "")) : barId(id);
-        var events = Mc.server.getCustomBossEvents();
-        var old = events.get(key); if (old != null) events.remove(old);
-        return events.create(net.minecraft.util.RandomSource.create(), key, title);
+        return SkBeeExtra.newBar(id, title, c.script);
     }
     private static ServerLevel levelNamed(String world) {
         if (Mc.server == null) return null;
@@ -87,11 +85,11 @@ public final class SkBeeGapSyntax {
 
     public static void register() {
         // ---- boss bars
-        exprDetailed("boss[ ]bar (named|with id|from id) %string%", (a, src) -> c -> { var ev = Mc.server == null ? null : Mc.server.getCustomBossEvents().get(barId(Types.str(a[0].one(c)))); return ev == null ? List.of() : List.of((Object) ev); });
+        exprDetailed("boss[ ]bar (named|with id|from id) %string%", (a, src) -> c -> { var ev = SkBeeExtra.findBar(Types.str(a[0].one(c))); return ev == null ? List.of() : List.of((Object) ev); });
         exprDetailed("[new] boss[ ]bar [(named|with id) %-string%] with title %string% [with (color|colour) %-color%] [with style %-bossbarstyle%] [with progress %-number%]", (a, src) -> c -> { var bar = newBar(c, a[0] == null ? null : Types.str(a[0].one(c)), Mc.text(Types.str(a[1].one(c))));
             if (a[2] != null) bar.setColor(nearest(a[2].one(c)));
             if (a[3] != null) { String st = Types.str(a[3].one(c)).toUpperCase(Locale.ROOT).replace(' ', '_'); try { bar.setOverlay(BossEvent.BossBarOverlay.valueOf(st)); } catch (IllegalArgumentException e) { throw new SkriptException("Unknown boss bar style '" + Types.str(a[3].one(c)) + "' (progress, notched_6, notched_10, notched_12, notched_20)"); } }
-            if (a[4] != null) bar.setProgress((float) Math.max(0, Math.min(1, Types.toNum(a[4].one(c))))); return List.of((Object) bar); });
+            if (a[4] != null) { double p = Types.toNum(a[4].one(c)); if (p > 1) p /= 100d; bar.setProgress((float) Math.max(0, Math.min(1, p))); } return List.of((Object) bar); });
         exprDetailed("create [a] new boss[ ]bar", (a, src) -> c -> List.of((Object) newBar(c, null, Component.empty())));
 
         // ---- bounds (regions)

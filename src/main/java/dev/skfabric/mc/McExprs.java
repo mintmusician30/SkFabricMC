@@ -68,8 +68,9 @@ public final class McExprs {
             return data.copyTag().contains(key) ? data.copyTag().getString(key) : null;
         }));
 
-        expr("location at %number%, %number%, %number%[ in %world%]", a -> Expr.fn(c -> {
-            ServerLevel w = McEffects.world(a[3], c);
+        expr("location at %number%, %number%, %number%[ in [the] world %string%]", a -> Expr.fn(c -> {
+            ServerLevel w = a[3] == null ? Mc.overworld() : Mc.world(Types.str(a[3].one(c)));
+            if (w == null) w = Mc.overworld();
             return new Loc(w, Mc.num(a[0], c, 0), Mc.num(a[1], c, 0), Mc.num(a[2], c, 0), 0, 0);
         }));
         expr("%location% offset by %number%, %number%, %number%", a -> Expr.fn(c -> Mc.needLoc(a[0], c).add(Mc.num(a[1], c, 0), Mc.num(a[2], c, 0), Mc.num(a[3], c, 0))));

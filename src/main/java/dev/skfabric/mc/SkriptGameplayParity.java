@@ -98,14 +98,14 @@ public final class SkriptGameplayParity {
             BossEvent.BossBarColor col = a[1] == null ? BossEvent.BossBarColor.WHITE : parseEnum(BossEvent.BossBarColor.class, a[1].one(c));
             BossEvent.BossBarOverlay st = a[2] == null ? BossEvent.BossBarOverlay.PROGRESS : parseEnum(BossEvent.BossBarOverlay.class, a[2].one(c));
             ServerBossEvent bar = new ServerBossEvent(java.util.UUID.randomUUID(), Mc.text(Types.str(a[0].one(c))), col == null ? BossEvent.BossBarColor.WHITE : col, st == null ? BossEvent.BossBarOverlay.PROGRESS : st);
-            if (a[3] != null) bar.setProgress((float) Math.max(0, Math.min(1, num(a[3].one(c)))));
+            if (a[3] != null) { double p = num(a[3].one(c)); if (p > 1) p /= 100d; bar.setProgress((float) Math.max(0, Math.min(1, p))); }
             return bar; }));
-        expr("all boss[ ]bars", a -> c -> Mc.server == null ? List.of() : new ArrayList<Object>(Mc.server.getCustomBossEvents().getEvents()));
+        expr("all boss[ ]bars", a -> c -> SkBeeExtra.allBars());
         expr("boss[ ]bars of %players%", a -> c -> { List<Object> out = new ArrayList<>();
-            if (Mc.server != null) for (var ev : Mc.server.getCustomBossEvents().getEvents()) for (ServerPlayer p : Mc.players(a[0], c)) if (ev.getPlayers().contains(p) && !out.contains(ev)) out.add(ev);
+            for (Object o : SkBeeExtra.allBars()) if (o instanceof net.minecraft.server.level.ServerBossEvent ev) for (ServerPlayer p : Mc.players(a[0], c)) if (ev.getPlayers().contains(p) && !out.contains(ev)) out.add(ev);
             return out; });
         add("boss bar title|bossbar title|bar title", o -> o instanceof BossEvent b ? b.getName().getString() : null, (o, v) -> { if (o instanceof BossEvent b && v != null) b.setName(Mc.text(Types.str(v))); });
-        add("boss bar progress|bossbar progress|bar progress", o -> o instanceof BossEvent b ? (Object) (double) b.getProgress() : null, (o, v) -> { if (o instanceof BossEvent b && v != null) b.setProgress((float) Math.max(0, Math.min(1, num(v)))); });
+        add("boss bar progress|bossbar progress|bar progress", o -> o instanceof BossEvent b ? (Object) (double) (b.getProgress() * 100f) : null, (o, v) -> { if (o instanceof BossEvent b && v != null) { double p = num(v); if (p > 1) p /= 100d; b.setProgress((float) Math.max(0, Math.min(1, p))); } });
         add("boss bar color|bossbar color|bar color|boss bar colour|bossbar colour|bar colour", o -> o instanceof BossEvent b ? enumName(b.getColor()) : null,
                 (o, v) -> { if (o instanceof BossEvent b) { var col = parseEnum(BossEvent.BossBarColor.class, v); if (col != null) b.setColor(col); } });
         add("boss bar style|bossbar style|bar style", o -> o instanceof BossEvent b ? enumName(b.getOverlay()) : null,

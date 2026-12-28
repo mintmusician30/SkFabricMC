@@ -191,7 +191,14 @@ public final class PumpkinBatch16Minecraft {
         // Record 339 (spawned form; the `shot` form has no source of "last shot" yet).
         expr("[the] [last[ly]] spawned %entitydata%", a -> Expr.fn(c -> {
             Entity e = Mc.lastSpawned;
-            return e != null && Mc.entityMatches(e, a[0].all(c)) ? e : null; }));
+            if (e == null) return null;
+            List<Object> types = a[0].all(c);
+            if (types.isEmpty()) return e;
+            for (Object t : types) {
+                if (t instanceof Entity x && x == e) return e;
+                if (!(t instanceof Entity) && Mc.entityMatches(e, List.of(t))) return e;
+            }
+            return null; }));
     }
 
     // ------------------------------------------------------------------ effects (095-01 RGB dye, 001 goat horns)

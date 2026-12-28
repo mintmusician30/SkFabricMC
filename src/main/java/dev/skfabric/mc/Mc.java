@@ -16,6 +16,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -166,6 +168,12 @@ public final class Mc {
         return out;
     }
     public static Identifier id(String s) { return Identifier.tryParse(s.contains(":") ? s : "minecraft:" + s); }
+
+    /** Creates an entity ignoring difficulty/spawn checks, like vanilla /summon. */
+    public static Entity createEntity(EntityType<?> type, ServerLevel level, EntitySpawnReason reason) {
+        Entity e = type.create(level, new net.minecraft.world.entity.EntitySpawnRequest(reason, true));
+        return e;
+    }
 
     public static <T> T val(Registry<T> r, String name) {
         for (String cand : candidates(name)) { Identifier id = id(cand); if (id != null) { var o = r.getOptional(id); if (o.isPresent()) return o.get(); } }
@@ -359,10 +367,21 @@ public final class Mc {
         return isOp(p);
     }
     public static boolean isOp(ServerPlayer p) {
-        Object r = tryInvoke(p, "hasPermissions", 2);
-        if (r instanceof Boolean b) return b;
-        Object src = tryInvoke(p, "createCommandSourceStack");
-        if (src != null) { Object r2 = tryInvoke(src, "hasPermission", 2); if (r2 instanceof Boolean b) return b; }
+        if (p == null) return false;
+        try {
+            net.minecraft.server.permissions.PermissionSet perms = p.permissions();
+            if (perms != null && perms.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) return true;
+        } catch (Throwable ignored) { /* fall through */ }
+        try {
+            Object src = tryInvoke(p, "createCommandSourceStack");
+            if (src != null) {
+                Object ps = tryInvoke(src, "permissions");
+                if (ps != null) {
+                    Object r = tryInvoke(ps, "hasPermission", net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER);
+                    if (r instanceof Boolean b) return b;
+                }
+            }
+        } catch (Throwable ignored) { /* fall through */ }
         return false;
     }
 

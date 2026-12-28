@@ -559,10 +559,28 @@ public final class Parser {
             return raw == null ? null : Expr.constant(raw);
         }
 
+        // A bare literal that resolves to the requested type wins over broad expression patterns.
+        // Example: `spawn cow at ...` must read `cow` as an entity type in the %entitytype% slot,
+        // not as the catch-all "all cows" entity-list expression.
+        if (type != null && typedLiteralFirst(type) && Exprs.eventKey(s) == null) {
+            Object lit = literalValue(type, s);
+            if (lit != null) return Expr.constant(lit);
+        }
+
         Expr r = registered(s, true);
         if (r != null) return r;
 
         if (indexOfTop(s, " if ", 0) > 0) { Matcher om = Pattern.compile(",?\\s+otherwise\\s+", Pattern.CASE_INSENSITIVE).matcher(s); if (om.find()) s = om.replaceFirst(" else "); }
+        // A compound expression with a trailing value list (`item named ... with lore "a" and "b"`) owns its
+        // top-level ` and ` list as its last argument, so try it before splitting the whole text into a list.
+        for (Syntax.Hit<Syntax.Fac> h : Syntax.matchExprs(s, false)) {
+            String ps = h.pat().src.toLowerCase(Locale.ROOT);
+            if (!(ps.contains("with") && (ps.endsWith("%objects%") || ps.endsWith("%strings%")))) continue;
+            try {
+                Expr made = h.fn().make(args(h.pat(), h.groups()), s);
+                if (made != null) return made;
+            } catch (SkriptException ignored) { /* try next */ }
+        }
         List<String> parts = splitList(s);
         if (parts.size() > 1) {
             // `join "a", "b" with ", "`: a keyword pattern with a trailing argument owns the comma list before that argument
@@ -654,7 +672,7 @@ public final class Parser {
         if (p != null) return p;
         String key = Exprs.eventKey(s);
         if (key != null) return new Exprs.Ev(key);
-        Object lit = Types.resolve(type, s);
+        Object lit = literalValue(type, s);
         if (lit != null) return Expr.constant(lit);
         if (s.length() > 1 && s.charAt(0) == '-' && !Character.isWhitespace(s.charAt(1))) {
             Expr inner = tryExpr(s.substring(1).trim(), type);
@@ -669,6 +687,30 @@ public final class Parser {
             if (pc2 != null) return c -> List.of(pc2.test(c));
         }
         return noSpaceArith(s, type);
+    }
+
+    private static boolean typedLiteralFirst(String type) {
+        // Generic value/list slots (objects, strings, numbers, ...) must keep normal expression parsing:
+        // literal-first there would let a comma list or generic resolver swallow patterns like `location ... at x, y, z`.
+        for (String t : type.split("/")) {
+            String n = Types.norm(t);
+            if (n.equals("object") || n.equals("objects") || n.equals("~object") || n.equals("~objects")
+                    || n.equals("string") || n.equals("strings") || n.equals("number") || n.equals("numbers")
+                    || n.equals("boolean") || n.equals("booleans") || n.equals("text") || n.equals("texts")) continue;
+            return true;
+        }
+        return false;
+    }
+
+    /** Resolves a bare word/phrase for a typed slot; accepts a/an articles like Skript does (`spawn a cow`). */
+    private static Object literalValue(String type, String s) {
+        if (type == null) return null;
+        Object lit = Types.resolve(type, s);
+        if (lit != null) return lit;
+        String low = s.toLowerCase(java.util.Locale.ROOT);
+        if (low.startsWith("a ")) return Types.resolve(type, s.substring(2).trim());
+        if (low.startsWith("an ")) return Types.resolve(type, s.substring(3).trim());
+        return null;
     }
 
     /** A value expression, or (for `return a > b`, `return x is set`) a condition evaluated to true/false. */

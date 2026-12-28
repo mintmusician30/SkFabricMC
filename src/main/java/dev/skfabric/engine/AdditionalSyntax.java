@@ -181,16 +181,21 @@ public final class AdditionalSyntax {
         });
 
         // Catalog 319: a directional location/position, optionally relative to an explicit base location.
-        Syntax.expr("[the] (location|position) %directions% [%location%]", a -> Expr.fn(c -> {
-            Object dir = a[0].one(c);
-            Object base = a.length > 1 && a[1] != null ? a[1].one(c) : c.get("location");
-            if (base == null) base = c.get("player") != null ? c.get("player") : c.get("entity");
-            if (base == null) throw new SkriptException("No base location is available for a directional location");
-            double[] d = offsetOf(dir);
-            Object shifted = PumpkinBatch17.shift.apply(base, d[0], d[1], d[2]);
-            if (shifted == null) throw new SkriptException("Expected a location or entity as the base of a directional location");
-            return shifted;
-        }));
+        // Let the full relative-location syntax (number of blocks + base location) handle forms like "5 blocks in front of <loc>".
+        Syntax.exprDetailed("[the] (location|position) %directions% [%location%]", (a, src) -> {
+            String low = src == null ? "" : src.toLowerCase(java.util.Locale.ROOT);
+            if (low.matches(".*\\d+\\s*block[s]?\\s+(in[ ]front|in front|behind|to the right|to the left|right|left|forward|backward).*")) return null;
+            return Expr.fn(c -> {
+                Object dir = a[0].one(c);
+                Object base = a.length > 1 && a[1] != null ? a[1].one(c) : c.get("location");
+                if (base == null) base = c.get("player") != null ? c.get("player") : c.get("entity");
+                if (base == null) throw new SkriptException("No base location is available for a directional location");
+                double[] d = offsetOf(dir);
+                Object shifted = PumpkinBatch17.shift.apply(base, d[0], d[1], d[2]);
+                if (shifted == null) throw new SkriptException("Expected a location or entity as the base of a directional location");
+                return shifted;
+            });
+        });
         // Literal direction aliases avoid ambiguity between the optional direction and optional location captures.
         for (String[] d : WORD_DIRS) {
             double[] delta = vec(d[1]);

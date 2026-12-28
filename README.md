@@ -13,7 +13,7 @@ SkFabric is rewritten from scratch and includes over 2,290 unique syntaxes.
 
 ## Install
 
-1. Put Fabric API and `skfabric-0.1.1.jar` in your server's `mods/` folder.
+1. Put Fabric API and `skfabric-0.1.2.jar` in your server's `mods/` folder.
 2. Start the server. SkFabric creates `skfabric/scripts/` and `skfabric/config.properties`.
 3. Put your `.sk` scripts in `skfabric/scripts/`. Subfolders work.
 4. Run `/sk reload` in game or in the console.
@@ -123,4 +123,4 @@ SkFabric also gives scripts direct access to a few extension features: custom it
 ./gradlew build
 ```
 
-The jar is written to `build/libs/skfabric-0.1.1.jar`.
+The jar is written to `build/libs/skfabric-0.1.2.jar`.

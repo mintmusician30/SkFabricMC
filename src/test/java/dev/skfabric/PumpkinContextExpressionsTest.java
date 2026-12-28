@@ -3,7 +3,7 @@ package dev.skfabric;
 import dev.skfabric.engine.*;
 import java.util.*;
 
-/** Behavioural checks for the 205-pattern source-derived Pumpkin context expressions. */
+/** Behavioural checks for the 204-pattern source-derived Pumpkin context expressions. */
 public final class PumpkinContextExpressionsTest {
     private static int checks;
     private static void ok(String name, boolean condition) { checks++; if (!condition) throw new AssertionError("FAIL " + name); }
@@ -29,8 +29,8 @@ public final class PumpkinContextExpressionsTest {
     public static void main(String[] args) {
         CoreSyntax.registerBasics();
         CoreSyntax.registerFallbacks();
-        ok("exactly 204 source patterns in this set", PumpkinContextExpressions.count() == 205);
-        ok("204 unique source patterns", new HashSet<>(PumpkinContextExpressions.patterns()).size() == 205);
+        ok("exactly 204 source patterns in this set", PumpkinContextExpressions.count() == 204);
+        ok("204 unique source patterns", new HashSet<>(PumpkinContextExpressions.patterns()).size() == 204);
 
         Ctx c = new Ctx();
         c.set("input", "chat-value");

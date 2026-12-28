@@ -4,6 +4,7 @@ import dev.skfabric.engine.*;
 import dev.skfabric.mc.Mc.*;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +32,33 @@ public final class SkBeeExtra {
     private static final Map<String, ServerBossEvent> BARS = new ConcurrentHashMap<>();
     private static final Map<String, String> BARS_OWNER = new ConcurrentHashMap<>();
 
+    static String barKey(String id) {
+        String s = id == null ? "" : id.trim().toLowerCase(Locale.ROOT).replace(' ', '_');
+        if (s.startsWith("skfabric:")) s = s.substring("skfabric:".length());
+        return s;
+    }
+    static ServerBossEvent findBar(Object o) {
+        if (o instanceof ServerBossEvent b) return b;
+        if (o instanceof String s) {
+            ServerBossEvent b = BARS.get(barKey(s));
+            if (b != null) return b;
+            Identifier id = Mc.id(s.contains(":") ? s : "skfabric:" + s);
+            return id == null ? null : BARS.get(barKey(id.toString()));
+        }
+        return null;
+    }
+    static ServerBossEvent newBar(String id, Component title, String owner) {
+        String key = id == null || id.isBlank() ? "skfabric:bar_" + UUID.randomUUID().toString().replace("-", "") : barKey(id);
+        ServerBossEvent old = BARS.remove(key);
+        if (old != null) { try { old.removeAllPlayers(); old.setVisible(false); } catch (RuntimeException ignored) {} }
+        ServerBossEvent b = new ServerBossEvent(UUID.randomUUID(), title, BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+        BARS.put(key, b);
+        if (owner != null) BARS_OWNER.put(key, owner);
+        return b;
+    }
+    static List<Object> allBars() { return new ArrayList<Object>(BARS.values()); }
     private static ServerBossEvent bar(String id) {
-        ServerBossEvent b = BARS.get(id.toLowerCase(Locale.ROOT));
+        ServerBossEvent b = findBar(id);
         if (b == null) throw new SkriptException("Unknown boss bar '" + id + "' (create it first)");
         return b;
     }
@@ -74,7 +100,7 @@ public final class SkBeeExtra {
 
     public static void register() {
         // boss bar properties and type resolver (the property patterns already exist)
-        Types.resolver("bossbar|bossbars", t -> BARS.get(t.trim().toLowerCase(Locale.ROOT).replace(' ', '_')));
+        Types.resolver("bossbar|bossbars", t -> findBar(t));
         Props.def("boss bar title|bar title|bossbar title", o -> o instanceof ServerBossEvent b ? b.getName().getString() : null,
                 (o, v) -> { if (o instanceof ServerBossEvent b && v != null) b.setName(Mc.text(Types.str(v))); });
         Props.def("boss bar color|boss bar colour|bar color|bar colour|bossbar color|bossbar colour", o -> o instanceof ServerBossEvent b ? b.getColor().name().toLowerCase(Locale.ROOT) : null,
@@ -82,23 +108,23 @@ public final class SkBeeExtra {
         Props.def("boss bar style|bar style|bossbar style", o -> o instanceof ServerBossEvent b ? (b.getOverlay() == BossEvent.BossBarOverlay.PROGRESS ? "solid" : b.getOverlay().name().toLowerCase(Locale.ROOT)) : null,
                 (o, v) -> { if (o instanceof ServerBossEvent b && v != null) b.setOverlay(style(Types.str(v))); });
         Props.def("boss bar progress|bar progress|bossbar progress", o -> o instanceof ServerBossEvent b ? (Object) (double) (b.getProgress() * 100f) : null,
-                (o, v) -> { if (o instanceof ServerBossEvent b && v != null) b.setProgress((float) Math.max(0, Math.min(100, Types.toNum(v))) / 100f); });
+                (o, v) -> { if (o instanceof ServerBossEvent b && v != null) { double p = Types.toNum(v); if (p > 1) p /= 100d; b.setProgress((float) Math.max(0, Math.min(1, p))); } });
         Props.def("boss bar visibility|bar visibility|bossbar visibility|visibility", o -> o instanceof ServerBossEvent b ? (Object) b.isVisible() : null,
                 (o, v) -> { if (o instanceof ServerBossEvent b && v != null) b.setVisible(Types.truthy(v)); });
         Props.def("boss bar players|bar players|bossbar players", o -> o instanceof ServerBossEvent b ? new ArrayList<Object>(b.getPlayers()) : null, null);
         // ---------------------------------------------------------- boss bars
         Syntax.effect("create [a] [new] boss bar %string% (titled|with title) %string%", (c, a) -> {
-            String id = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT);
+            String id = barKey(Types.str(a[0].one(c)));
             if (BARS.containsKey(id)) throw new SkriptException("Boss bar '" + id + "' already exists");
-            BARS.put(id, new ServerBossEvent(UUID.randomUUID(), Mc.text(Types.str(a[1].one(c))), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS));
-            if (c.script != null) BARS_OWNER.put(id, c.script);
+            newBar(id, Mc.text(Types.str(a[1].one(c))), c.script);
         });
-        Syntax.effect("(delete|remove) boss bar %string%", (c, a) -> {
-            String id = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT);
-            ServerBossEvent b = BARS.remove(id);
-            if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(a[0].one(c)) + "'");
-            BARS_OWNER.remove(id);
-            b.removeAllPlayers();
+        Syntax.effect("(delete|remove) boss[ ]bar %string%", (c, a) -> {
+            String raw = Types.str(a[0].one(c));
+            String key = barKey(raw);
+            ServerBossEvent b = BARS.remove(key);
+            if (b == null) return;
+            BARS_OWNER.remove(key);
+            try { b.removeAllPlayers(); b.setVisible(false); } catch (RuntimeException ignored) {}
         });
         Syntax.effect("set boss bar %string% (title|name) to %string%", (c, a) -> bar(Types.str(a[0].one(c))).setName(Mc.text(Types.str(a[1].one(c)))));
         Syntax.effect("set boss bar %string% progress to %number%", (c, a) -> {
@@ -110,14 +136,16 @@ public final class SkBeeExtra {
         Syntax.effect("set boss bar %string% style to %string%", (c, a) -> bar(Types.str(a[0].one(c))).setOverlay(style(Types.str(a[1].one(c)))));
         Syntax.effect("add %players% to boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); });
         Syntax.effect("remove %players% from boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); });
+        Syntax.effect("add %players% to %bossbars%", (c, a) -> { for (Object o : a[1].all(c)) { ServerBossEvent b = findBar(o); if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(o) + "' (create it first)"); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); } });
+        Syntax.effect("remove %players% from %bossbars%", (c, a) -> { for (Object o : a[1].all(c)) { ServerBossEvent b = findBar(o); if (b == null) continue; for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); } });
         Syntax.effect("show boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(true));
         Syntax.effect("hide boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(false));
-        Syntax.cond("boss bar %string% exists", (c, a) -> BARS.containsKey(Types.str(a[0].one(c)).toLowerCase(Locale.ROOT)));
+        Syntax.cond("boss bar %string% exists", (c, a) -> findBar(Types.str(a[0].one(c))) != null);
         Syntax.expr("progress of boss bar %string%", a -> Expr.fn(c -> (double) (bar(Types.str(a[0].one(c))).getProgress() * 100f)));
         Syntax.expr("players of boss bar %string%", a -> Expr.fn(c -> new ArrayList<Object>(bar(Types.str(a[0].one(c))).getPlayers())));
         Syntax.expr("[the] boss[ ]bar[s] (from|with) [the] (id|key)[s] %strings%", a -> Expr.fn(c -> {
             List<Object> out = new ArrayList<>();
-            for (Object o : a[0].all(c)) { ServerBossEvent b = BARS.get(Types.str(o).toLowerCase(Locale.ROOT)); if (b != null) out.add(b); }
+            for (Object o : a[0].all(c)) { ServerBossEvent b = findBar(Types.str(o)); if (b != null) out.add(b); }
             return out;
         }));
 

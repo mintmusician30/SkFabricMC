@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -159,7 +160,7 @@ public final class McTypes {
         });
 
         // ---------------- properties ("X of Y" / "Y's X")
-        Props.def("name", o -> o instanceof Entity e ? Mc.name(e) : o instanceof ItemStack s ? s.getHoverName().getString() : o instanceof Off f ? f.name() : o instanceof ServerLevel l ? Mc.worldName(l) : o instanceof Blk b ? b.toString() : null,
+        Props.def("name", o -> o instanceof Entity e ? Mc.name(e) : o instanceof ItemStack s ? s.getHoverName().getString() : o instanceof Off f ? f.name() : o instanceof ServerLevel l ? Mc.worldName(l) : o instanceof Blk b ? b.toString() : o instanceof Container c ? McExprs.TITLES.get(c) : o instanceof AbstractContainerMenu m ? McEffects.MENU_TITLES.get(m) : null,
                 (o, v) -> { if (o instanceof Entity e) e.setCustomName(v == null ? null : Mc.text(Types.str(v)));
                             else if (o instanceof ItemStack s) { if (v == null) s.remove(DataComponents.CUSTOM_NAME); else s.set(DataComponents.CUSTOM_NAME, Mc.text(Types.str(v))); } });
         Props.def("display name|displayname", o -> o instanceof ServerPlayer p ? p.getDisplayName().getString() : null,
@@ -208,8 +209,10 @@ public final class McTypes {
                 (o, v) -> { if (o instanceof ServerLevel l && v != null) Mc.invoke(l, "setDayTime", (long) Types.toNum(v)); });
 
         // equipment
-        slotProp("tool|held item|main hand item", EquipmentSlot.MAINHAND);
-        slotProp("off hand item|offhand item", EquipmentSlot.OFFHAND);
+        // Main-hand tool: priority so a registered read-only expression never shadows the changeable property (`set tool of entity to item`).
+        Props.defPriority("tool|held item|main hand item", o -> o instanceof LivingEntity l ? l.getItemBySlot(EquipmentSlot.MAINHAND) : null,
+                (o, v) -> { if (o instanceof LivingEntity l) l.setItemSlot(EquipmentSlot.MAINHAND, v == null ? ItemStack.EMPTY : Mc.stackOf(v)); });
+        slotProp("off hand item|offhand item|off hand tool|offhand tool", EquipmentSlot.OFFHAND);
         slotProp("helmet", EquipmentSlot.HEAD);
         slotProp("chestplate", EquipmentSlot.CHEST);
         slotProp("leggings", EquipmentSlot.LEGS);

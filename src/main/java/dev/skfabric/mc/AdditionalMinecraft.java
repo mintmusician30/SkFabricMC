@@ -85,30 +85,41 @@ public final class AdditionalMinecraft {
             catch (Exception ignored) { return null; }
         });
         Syntax.expr("nbt compound from %string%", a -> Expr.fn(c -> parseNbt(Types.str(a[0].one(c)))));
-        Syntax.expr("nbt compound [copy] (of|from) %objects%", a -> Expr.fn(c -> {
-            Object value = a[0].one(c);
-            if (value instanceof CompoundTag tag) return tag.copy();
-            if (value instanceof ItemStack stack) return customData(stack);
-            throw new SkriptException("Expected an NBT compound or item stack");
-        }));
-        Syntax.expr("custom nbt of %objects%", a -> {
-            Expr result = new Expr() {
-                @Override public List<Object> all(Ctx c) {
-                    List<Object> out = new ArrayList<>();
-                    for (ItemStack stack : Mc.of(a[0], c, ItemStack.class)) out.add(customData(stack));
-                    return out;
+        // SkBee NBT access: `custom nbt of ...` is normalised to this pattern by the alias table.
+        // Reads return copies, but the expression is changeable so typed/untyped tag writes persist.
+        Syntax.expr("nbt compound [copy] (of|from) %objects%", a -> new Expr() {
+            @Override public List<Object> all(Ctx c) {
+                List<Object> out = new ArrayList<>();
+                for (Object o : a[0].all(c)) {
+                    if (o instanceof CompoundTag tag) out.add(tag.copy());
+                    else if (o instanceof ItemStack stack) out.add(customData(stack));
+                    else if (o instanceof Entity e) out.add(NbtExtra.entityCustom(e));
+                    else { var be = NbtExtra.blockEntity(o); if (be != null && be.getLevel() != null) out.add(NbtExtra.blockCustom(be)); }
                 }
-                @Override public boolean isList() { return true; }
-                @Override public boolean changeable() { return true; }
-                @Override public void change(Ctx c, Expr.Mode mode, List<Object> values) {
-                    CompoundTag supplied = values.isEmpty() ? new CompoundTag() : asCompound(values.get(0));
-                    for (ItemStack stack : Mc.of(a[0], c, ItemStack.class)) {
+                return out;
+            }
+            @Override public boolean isList() { return true; }
+            @Override public boolean changeable() { return true; }
+            @Override public void change(Ctx c, Expr.Mode mode, List<Object> values) {
+                CompoundTag supplied = values.isEmpty() ? new CompoundTag() : asCompound(values.get(0));
+                List<Object> varVals = new ArrayList<>();
+                for (Object o : a[0].all(c)) {
+                    if (o instanceof CompoundTag) {
+                        varVals.add(mode == Expr.Mode.DELETE ? new CompoundTag() : supplied.copy());
+                    } else if (o instanceof ItemStack stack) {
                         if (mode == Expr.Mode.DELETE) stack.remove(DataComponents.CUSTOM_DATA);
                         else stack.set(DataComponents.CUSTOM_DATA, CustomData.of(supplied.copy()));
+                    } else if (o instanceof Entity e) {
+                        NbtExtra.setEntityCustom(e, mode == Expr.Mode.DELETE ? new CompoundTag() : supplied.copy());
+                    } else {
+                        var be = NbtExtra.blockEntity(o);
+                        if (be != null && be.getLevel() != null) NbtExtra.setBlockCustom(be, mode == Expr.Mode.DELETE ? new CompoundTag() : supplied.copy());
                     }
                 }
-            };
-            return result;
+                if (!varVals.isEmpty() && a[0].changeable()) {
+                    try { a[0].change(c, Expr.Mode.SET, varVals); } catch (RuntimeException ignored) { }
+                }
+            }
         });
         Syntax.expr("%itemtypes% with [custom] item nbt %nbtcompound%", a -> Expr.fn(c -> {
             CompoundTag supplied = asCompound(a[1].one(c));
@@ -120,24 +131,27 @@ public final class AdditionalMinecraft {
             }
             return out;
         }));
-        for (String nbtType : new String[]{"string", "number", "integer", "long", "double", "float", "boolean"}) {
-            Syntax.expr(nbtType + " %string% of %nbtcompound%", a -> Expr.fn(c -> {
-                Tag tag = nbtPath(asCompound(a[1].one(c)), Types.str(a[0].one(c)));
-                return tag == null ? null : typedNbtValue(tag, nbtType);
-            }));
-        }
-        Syntax.expr("%string% of %nbtcompound%", a -> new Expr() {
-            @Override public List<Object> all(Ctx c) {
-                Tag value = nbtPath(asCompound(a[1].one(c)), Types.str(a[0].one(c)));
-                return value == null ? List.of() : List.of(nbtValue(value));
-            }
-            @Override public boolean changeable() { return true; }
-            @Override public void change(Ctx c, Expr.Mode mode, List<Object> values) {
-                CompoundTag root = asCompound(a[1].one(c));
-                String path = Types.str(a[0].one(c));
-                if (mode == Expr.Mode.DELETE || values.isEmpty()) removeNbtPath(root, path);
-                else setNbtPath(root, path, values.get(0));
-            }
+        Syntax.exprDetailed("%string% of %nbtcompound%", (a, source) -> {
+            // Typed tag syntax (`string tag "x" of nbt`, `int tag "y" of nbt`, ...) is owned by the typed
+            // nbttype pattern in SkriptGapFillSyntax; do not let this untyped fallback swallow it.
+            String low = source == null ? "" : source.trim().toLowerCase(Locale.ROOT);
+            if (low.matches("^(byte|short|int|integer|long|float|double|string|boolean|compound|byte array|int array|long array|uuid|double list|float list|long list|int list|compound list|string list)(\\s+tag)?\\s+.*")) return null;
+            return new Expr() {
+                @Override public List<Object> all(Ctx c) {
+                    Tag value = nbtPath(asCompound(a[1].one(c)), Types.str(a[0].one(c)));
+                    return value == null ? List.of() : List.of(nbtValue(value));
+                }
+                @Override public boolean changeable() { return true; }
+                @Override public void change(Ctx c, Expr.Mode mode, List<Object> values) {
+                    CompoundTag root = asCompound(a[1].one(c));
+                    String path = Types.str(a[0].one(c));
+                    if (mode == Expr.Mode.DELETE || values.isEmpty()) removeNbtPath(root, path);
+                    else setNbtPath(root, path, values.get(0));
+                    if (a[1].changeable()) {
+                        try { a[1].change(c, Expr.Mode.SET, new ArrayList<>(List.of(root))); } catch (RuntimeException ignored) { /* read-only target */ }
+                    }
+                }
+            };
         });
         // SkBee compatibility: absorption amount property (pure vanilla LivingEntity API; no Paper dependency).
         for (String pattern : new String[]{"[the] absorption amount of %entities%", "%entities%'[s] absorption amount"}) {

@@ -93,10 +93,15 @@ public final class PumpkinBatch11Minecraft {
             }
             return out; });
         expr("%inventory%'[s] slot[s] %numbers%", a -> c -> slots(a[0].one(c), a[1].all(c)));                          // 316-01
-        expr("%itemtype% (named|with name[s]) %string%", a -> Expr.fn(c -> {                                             // 198-00 (text input)
-            ItemStack st = Mc.stackOf(a[0].one(c)); if (st.isEmpty()) return null;
-            st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal(Mc.str(a[1], c)));
-            return st; }));
+        exprDetailed("%itemtype% (named|with name[s]) %string%", (a, source) -> {                                         // 198-00 (text input)
+            if (source != null && source.contains(" with lore ")) return null; // let the `with lore` expression handle the full item
+            return Expr.fn(c -> {
+                ItemStack base = Mc.stackOf(a[0].one(c)); if (base == null || base.isEmpty()) return null;
+                ItemStack st = base.copy();
+                st.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, SkriptTextComponentParity.toComponent(a[1].one(c)));
+                return st;
+            });
+        });
         expr("[the] [amount of] slots of %inventories%", a -> c -> sizes(a[0].all(c), 1));                              // 242 (slots)
         expr("%inventories%'[s] [amount of] slots", a -> c -> sizes(a[0].all(c), 1));
         expr("[the] [amount of] rows of %inventories%", a -> c -> sizes(a[0].all(c), 9));                               // 242 (rows)

@@ -71,7 +71,7 @@ public final class NativeParityMinecraft {
     }
 
     private static Entity spawnOne(Ctx c, EntityType<?> type, Mc.Loc l) {
-        Entity e = type.create(l.level(), EntitySpawnReason.COMMAND);
+        Entity e = Mc.createEntity(type, l.level(), EntitySpawnReason.COMMAND);
         if (e == null) throw new SkriptException("Can't spawn that");
         if (!Limits.allowSpawn()) throw new SkriptException("Too many entities spawned this tick (limit " + Limits.maxSpawnsPerTick + ")");
         e.setPos(l.x(), l.y(), l.z());

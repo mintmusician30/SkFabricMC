@@ -491,7 +491,7 @@ public final class SkriptSkBeeCatalogParity {
             base = base.replaceFirst("(?i)^(all(?: of the| the)?|the)\\s+", "");
             boolean hasPrefix = !base.equals(src.replaceFirst("(?i)\\s+(in|of)\\s+.*$", ""));
             if (!base.matches("(?i)[a-z0-9_:./-]+(?:\\s*(?:,|and)\\s*[a-z0-9_:./-]+)*")) return null;
-            if (!hasPrefix && !hasScope && Mc.val(BuiltInRegistries.ENTITY_TYPE, base) == null) return null;
+            if (!hasPrefix && !hasScope) return null;
             return Expr.fn(c -> {
                 List<Object> types = a[0].all(c), out = new ArrayList<>(); Object scope = first(c, "chunks", "worlds");
                 if (a[1] != null) { List<Object> sl = a[1].all(c); if (!sl.isEmpty()) scope = sl; }

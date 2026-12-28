@@ -86,7 +86,6 @@ public final class PumpkinContextExpressions {
         new Entry(266, "%livingentities%'[s] anger level towards %livingentities%"),
         new Entry(267, "[the] consumed item"),
         new Entry(268, "[the] projectile force"),
-        new Entry(269, "[the] (location|position) [at] [\\(]%number%, %number%, [and] %number%[\\)] [in [the] world %world%]"),
         // Event state snapshots: values supplied by block/state hooks.
         new Entry(271, "[the] (former|past|old) [state] [of] %~objects%"),
         new Entry(271, "%~objects% before [the event]"),
@@ -325,7 +324,13 @@ public final class PumpkinContextExpressions {
             case 236 -> Expr.fn(c -> first(c, "applied-beacon-effect", "beacon-effect"));
             case 225 -> Expr.fn(c -> flatten(a[0].all(c)));
 
-            case 229 -> Expr.fn(c -> first(c, "world", "level"));
+            case 229 -> Expr.fn(c -> {
+                if (a.length > 0 && a[0] != null) {
+                    Object name = a[0].one(c);
+                    if (name != null) { Object w = Types.resolve("world", Types.str(name)); if (w != null) return w; }
+                }
+                return first(c, "world", "level");
+            });
             case 230, 272 -> Expr.fn(c -> { Object v = first(c, "owner", "tamer"); if (v != null) return v; if (a.length == 0 || a[0] == null) return null; Object t = a[0].one(c); return t == null ? null : invoke(t, "getOwner"); });
             case 231 -> Expr.fn(c -> first(c, "gamerule", "game-rule"));
             case 232 -> Expr.fn(c -> first(c, "weather", "custom-weather"));

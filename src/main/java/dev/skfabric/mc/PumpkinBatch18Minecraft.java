@@ -48,7 +48,7 @@ public final class PumpkinBatch18Minecraft {
         if (level == null) return null;
         var type = Mc.val(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE, typeId);
         if (type == null) return null;
-        Entity created = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        Entity created = Mc.createEntity(type, level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (!(created instanceof LivingEntity n)) return null;
         n.setPos(old.getX(), old.getY(), old.getZ()); n.setYRot(old.getYRot()); n.setXRot(old.getXRot());
         if (old.getCustomName() != null) n.setCustomName(old.getCustomName());

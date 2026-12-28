@@ -51,6 +51,8 @@ public final class McEffects {
     static final Map<UUID, String> GUI = new HashMap<>();
     /** One-based page index for the currently open script GUI. */
     static final Map<UUID, Integer> GUI_PAGE = new HashMap<>();
+    /** Titles of opened chest menus, so `name of event-inventory` can read them back. */
+    static final Map<AbstractContainerMenu, String> MENU_TITLES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** Named potion presets composed from a vanilla status effect; not a new registry entry. */
     public record PotionPreset(Holder<MobEffect> effect, int durationTicks, int amplifier) {}
     static final Map<String, PotionPreset> POTION_PRESETS = new HashMap<>();
@@ -201,9 +203,12 @@ public final class McEffects {
             if (a[1].changeable()) { a[1].change(c, Expr.Mode.REMOVE, a[0].all(c)); return; }
             for (Container inv : containers(a[1], c)) for (Object it : a[0].all(c)) { ItemStack s = Mc.stackOf(it); removeItems(inv, s.getItem(), s.getCount()); }
         });
-        effect("set slot %number% of %objects% to %itemstack%", (c, a) -> {
-            int slot = (int) Mc.num(a[0], c, 0);
-            for (Container inv : containers(a[1], c)) if (slot >= 0 && slot < inv.getContainerSize()) inv.setItem(slot, Mc.stackOf(a[2].one(c)));
+        effect("set slot[s] %numbers% of %objects% to %itemstack%", (c, a) -> {
+            ItemStack stack = Mc.stackOf(a[2].one(c));
+            for (Container inv : containers(a[1], c)) for (Object so : a[0].all(c)) {
+                int slot = (int) Types.toNum(so);
+                if (slot >= 0 && slot < inv.getContainerSize()) inv.setItem(slot, stack.copy());
+            }
         });
         effect("fill %inventory% with page %number% of %objects% with %number% entries", (c, a) -> {
             Object target = a[0].one(c);
@@ -239,9 +244,6 @@ public final class McEffects {
         });
         effect("disenchant %itemstack%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ItemStack s) EnchantmentHelper.setEnchantments(s, ItemEnchantments.EMPTY); });
         effect("repair %itemstack%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ItemStack s) s.setDamageValue(0); });
-        effect("damage %itemstack% by %number%", (c, a) -> {
-            for (Object o : a[0].all(c)) if (o instanceof ItemStack s) s.setDamageValue(s.getDamageValue() + (int) Mc.num(a[1], c, 1));
-        });
         effect("open ender chest of %player% to %player%", (c, a) -> {
             ServerPlayer owner = Mc.players(a[0], c).stream().findFirst().orElse(null);
             for (ServerPlayer p : Mc.players(a[1], c)) if (owner != null) openChest(p, owner.getEnderChestInventory(), 3, Component.literal("Ender Chest"));
@@ -281,9 +283,14 @@ public final class McEffects {
                 case "south" -> new Vec3(0, 0, 1); case "east" -> new Vec3(1, 0, 0); default -> new Vec3(-1, 0, 0); };
             for (Entity e : Mc.entities(a[0], c)) { e.setDeltaMovement(e.getDeltaMovement().add(v.scale(sp))); e.needsSync = true; e.syncVelocity = true; }
         });
-        effect("damage %livingentities% by %number%[ hearts]", (c, a) -> {
-            float amt = (float) Mc.num(a[1], c, 1) * 2f;   // Skript counts in hearts
-            for (Entity e : Mc.entities(a[0], c)) if (e instanceof LivingEntity l && Mc.lvl(l) != null) hurt(l, amt);
+        // One pattern handles both items (durability) and living entities (hearts). A separate item pattern
+        // registered earlier would swallow `damage {entity} by 5` because placeholders parse any variable.
+        effect("damage %objects% by %number%[ hearts]", (c, a) -> {
+            double n = Mc.num(a[1], c, 1);
+            for (Object o : a[0].all(c)) {
+                if (o instanceof LivingEntity l && Mc.lvl(l) != null) hurt(l, (float) (n * 2f));
+                else if (o instanceof ItemStack st) st.setDamageValue(st.getDamageValue() + (int) n);
+            }
         });
         effect("heal %livingentities%[ by %number% hearts]", (c, a) -> {
             for (Entity e : Mc.entities(a[0], c)) if (e instanceof LivingEntity l) { if (a[1] == null) l.setHealth(l.getMaxHealth()); else l.heal((float) Mc.num(a[1], c, 1) * 2f); }
@@ -293,7 +300,7 @@ public final class McEffects {
             Loc l = a[1] == null ? Mc.locOf(c.get("player")) : Mc.needLoc(a[1], c);
             if (l == null) throw new SkriptException("No location to spawn at");
             EntityType<?> t = (EntityType<?>) a[0].one(c);
-            Entity e = t.create(l.level(), EntitySpawnReason.COMMAND);
+            Entity e = Mc.createEntity(t, l.level(), EntitySpawnReason.COMMAND);
             if (e == null) throw new SkriptException("Can't spawn that");
             if (!Limits.allowSpawn()) throw new SkriptException("Too many entities spawned this tick (limit " + Limits.maxSpawnsPerTick + ")");
             e.setPos(l.x(), l.y(), l.z());
@@ -352,13 +359,13 @@ public final class McEffects {
         });
         effect("strike lightning[ effect] at %location%", (c, a) -> {
             Loc l = Mc.needLoc(a[0], c);
-            Entity bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(l.level(), EntitySpawnReason.COMMAND);
+            Entity bolt = Mc.createEntity(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, l.level(), EntitySpawnReason.COMMAND);
             if (bolt != null) { bolt.setPos(l.x(), l.y(), l.z()); l.level().addFreshEntity(bolt); }
         });
         effect("lightning at player", (c, a) -> {
             Loc location = Mc.locOf(c.get("player"));
             if (location == null) throw new SkriptException("'lightning at player' requires a player context");
-            Entity bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(location.level(), EntitySpawnReason.COMMAND);
+            Entity bolt = Mc.createEntity(net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT, location.level(), EntitySpawnReason.COMMAND);
             if (bolt != null) { bolt.setPos(location.x(), location.y(), location.z()); location.level().addFreshEntity(bolt); }
         });
         effect("set damage to damage * %number%", (c, a) -> {
@@ -502,13 +509,18 @@ public final class McEffects {
 
     static void hurt(LivingEntity l, float amt) {
         ServerLevel w = Mc.lvl(l);
-        Object src = w.damageSources().generic();
-        if (Mc.tryInvoke(l, "hurtServer", w, src, amt) == null) Mc.invoke(l, "hurt", src, amt);
+        if (w == null) return;
+        var holder = w.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .get(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, Mc.id("minecraft:generic"))).orElse(null);
+        net.minecraft.world.damagesource.DamageSource src = holder != null
+                ? new net.minecraft.world.damagesource.DamageSource(holder) : w.damageSources().generic();
+        l.hurtServer(w, src, amt);
     }
 
     static ServerLevel world(Expr e, Ctx c) {
         Object o = e == null ? c.get("world") : e.one(c);
         if (o instanceof ServerLevel w) return w;
+        if (o != null) { ServerLevel w = Mc.world(Types.str(o)); if (w != null) return w; }
         ServerPlayer p = Mc.eventPlayer(c);
         return p != null ? Mc.lvl(p) : Mc.overworld();
     }
@@ -582,7 +594,21 @@ public final class McEffects {
 
     static List<Container> containers(Expr e, Ctx c) {
         List<Container> out = new ArrayList<>();
-        for (Object o : Mc.all(e, c)) { if (o instanceof ServerPlayer p) out.add(p.getInventory()); else if (o instanceof Container x) out.add(x); }
+        for (Object o : Mc.all(e, c)) {
+            if (o instanceof ServerPlayer p) out.add(p.getInventory());
+            else if (o instanceof Container x) out.add(x);
+            else if (o instanceof AbstractContainerMenu menu) out.add(new Container() {
+                @Override public int getContainerSize() { return menu.slots.size(); }
+                @Override public boolean isEmpty() { for (int i = 0; i < getContainerSize(); i++) if (!getItem(i).isEmpty()) return false; return true; }
+                @Override public ItemStack getItem(int i) { return i >= 0 && i < getContainerSize() ? menu.getSlot(i).getItem() : ItemStack.EMPTY; }
+                @Override public ItemStack removeItem(int i, int count) { if (i < 0 || i >= getContainerSize()) return ItemStack.EMPTY; var sl = menu.getSlot(i); ItemStack st = sl.getItem(); if (st.isEmpty()) return ItemStack.EMPTY; int take = Math.min(count, st.getCount()); ItemStack res = st.copyWithCount(take); sl.remove(take); return res; }
+                @Override public ItemStack removeItemNoUpdate(int i) { return ItemStack.EMPTY; }
+                @Override public void setItem(int i, ItemStack st) { if (i >= 0 && i < getContainerSize()) menu.getSlot(i).set(st); }
+                @Override public void setChanged() {}
+                @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+                @Override public void clearContent() { for (int i = 0; i < getContainerSize(); i++) menu.getSlot(i).set(ItemStack.EMPTY); }
+            });
+        }
         return out;
     }
 
@@ -611,6 +637,8 @@ public final class McEffects {
         MenuType<ChestMenu> type = switch (rows) { case 1 -> MenuType.GENERIC_9x1; case 2 -> MenuType.GENERIC_9x2; case 3 -> MenuType.GENERIC_9x3;
             case 4 -> MenuType.GENERIC_9x4; case 5 -> MenuType.GENERIC_9x5; default -> MenuType.GENERIC_9x6; };
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(type, id, inv, cont, rows), title));
+        AbstractContainerMenu menu = p.containerMenu;
+        if (menu != null) MENU_TITLES.put(menu, named != null ? named : dflt.getString());
     }
 
     /** Pick the closest vanilla boss bar color for an RGB int. */

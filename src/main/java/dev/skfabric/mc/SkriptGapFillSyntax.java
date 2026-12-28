@@ -170,7 +170,7 @@ public final class SkriptGapFillSyntax {
         if (tag instanceof net.minecraft.nbt.IntArrayTag a) { List<Object> l = new ArrayList<>(); for (int b : a.getAsIntArray()) l.add((double) b); return l; }
         if (tag instanceof net.minecraft.nbt.LongArrayTag a) { List<Object> l = new ArrayList<>(); for (long b : a.getAsLongArray()) l.add((double) b); return l; }
         if (tag instanceof net.minecraft.nbt.ListTag a) { List<Object> l = new ArrayList<>(); for (int i = 0; i < a.size(); i++) l.add(nbtTagValue(a.get(i))); return l; }
-        return nbtValue(tag);
+        return AdditionalMinecraft.nbtValue(tag);
     }
     private static List<Object> toList(Object v) {
         if (v instanceof Collection<?> col) return new ArrayList<>(col);
@@ -195,7 +195,7 @@ public final class SkriptGapFillSyntax {
 
     public static void register() {
         // ------------------------------------------------------------------ engine-level location wording
-        expr("[the] (location|position) [at] [\\(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[\\)] [[(in|of) [[the] world]] %world%]",
+        expr("[the] (location|position) at [\\(][x[ ][=[ ]]]%number%, [y[ ][=[ ]]]%number%, [and] [z[ ][=[ ]]]%number%[\\)] [[(in|of) [[the] world]] %string%]",
                 a -> Expr.fn(c -> new Loc(level(a[3], c), Types.toNum(a[0].one(c)), Types.toNum(a[1].one(c)), Types.toNum(a[2].one(c)), 0f, 0f)));
 
         // ------------------------------------------------------------------ item fire resistance wording
@@ -449,13 +449,16 @@ public final class SkriptGapFillSyntax {
             String t = raw.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+tag$", "").replaceAll("\\s+data$", "");
             t = t.replaceAll("\\s+", " ");
             return switch (t) {
+                case "integer" -> "int";
+                case "number" -> "double";
                 case "byte", "short", "int", "long", "float", "double", "string", "boolean",
                      "compound", "byte array", "int array", "long array", "uuid",
                      "double list", "float list", "long list", "int list", "compound list", "string list" -> t;
                 default -> null;
             };
         });
-        expr("%nbttype% %string% of %nbtcompound%", a -> new Expr() {
+        for (String typedPattern : new String[]{"%nbttype% %string% of %nbtcompound%", "%nbttype% tag %string% of %nbtcompound%"}) {
+        expr(typedPattern, a -> new Expr() {
             private String key(Ctx c) { return Types.str(a[1].one(c)); }
             @Override public List<Object> all(Ctx c) {
                 List<Object> out = new ArrayList<>();
@@ -465,8 +468,10 @@ public final class SkriptGapFillSyntax {
             @Override public boolean changeable() { return true; }
             @Override public void change(Ctx c, Expr.Mode m, List<Object> v) {
                 String rawType = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT).replaceAll("\\s+tag$", "").trim();
+                List<CompoundTag> touched = new ArrayList<>();
                 for (Object o : a[2].all(c)) {
                     if (!(o instanceof CompoundTag ct)) continue;
+                    touched.add(ct);
                     String k = key(c);
                     if (m == Mode.DELETE) { ct.remove(k); continue; }
                     Object val = v.isEmpty() ? null : v.get(0);
@@ -520,8 +525,12 @@ public final class SkriptGapFillSyntax {
                     else if (rawType.contains("bool")) ct.putBoolean(k, Types.truthy(val));
                     else ct.putString(k, Types.str(val));
                 }
+                if (!touched.isEmpty() && a[2].changeable()) {
+                    try { a[2].change(c, Mode.SET, new ArrayList<>(touched)); } catch (RuntimeException ignored) { /* read-only target */ }
+                }
             }
         });
+        }
 
         // ------------------------------------------------------------------ item amount / named items and inventories
         expr("%number% of %itemstacks/itemtypes/entitytypes/particles%", a -> Expr.fn(c -> {
@@ -534,18 +543,21 @@ public final class SkriptGapFillSyntax {
             }
             return out;
         }));
-        expr("%itemtype/inventorytype% (named|with name[s]) %textcomponent%", a -> Expr.fn(c -> {
-            Object title = a[1].one(c);
-            String name = SkriptTextComponentParity.toComponent(title).getString();
-            Object o = a[0].one(c);
-            ItemStack st = Mc.stackOf(o);
-            if (st != null) {
-                ItemStack cp = st.copy(); cp.set(DataComponents.CUSTOM_NAME, SkriptTextComponentParity.toComponent(title)); return cp;
-            }
-            int rows = 3;
-            try { Object r = Mc.tryInvoke(o, "getDefaultSize"); if (r instanceof Number num) rows = (int) num.doubleValue() / 9; } catch (RuntimeException ignored) { }
-            return chest(name, rows);
-        }));
+        exprDetailed("%itemtype/inventorytype% (named|with name[s]) %textcomponent%", (a, source) -> {
+            if (source != null && source.contains(" with lore ")) return null; // `item named ... with lore ...` belongs to the with-lore expression
+            return Expr.fn(c -> {
+                Object title = a[1].one(c);
+                String name = SkriptTextComponentParity.toComponent(title).getString();
+                Object o = a[0].one(c);
+                ItemStack st = Mc.stackOf(o);
+                if (st != null) {
+                    ItemStack cp = st.copy(); cp.set(DataComponents.CUSTOM_NAME, SkriptTextComponentParity.toComponent(title)); return cp;
+                }
+                int rows = 3;
+                try { Object r = Mc.tryInvoke(o, "getDefaultSize"); if (r instanceof Number num) rows = (int) num.doubleValue() / 9; } catch (RuntimeException ignored) { }
+                return chest(name, rows);
+            });
+        });
 
         // ------------------------------------------------------------------ entity state properties
         for (String pat : new String[]{"[the] no[( |-)](clip|physics) (state|mode) of %entities%", "%entities%'[s] no[( |-)](clip|physics) (state|mode)"}) {

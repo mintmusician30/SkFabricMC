@@ -126,11 +126,13 @@ public final class SkriptVirtualFurnaceParity {
             return out; });
         expr("default (furnace|blast furnace|smoker) properties", a -> Expr.fn(c -> new Props(1, 1)));
         Types.resolver("machineproperty|machineproperties", raw -> parseProps(raw));
-        expr("with [[furnace ]properties] %-machineproperty%", a -> Expr.fn(c -> {
-            Object o = a[0] == null ? null : a[0].one(c);
-            if (o instanceof Props p) return p;
-            return o == null ? new Props(1, 1) : parseProps(Types.str(o));
-        }));
+        for (String propPat : new String[]{"with %-machineproperty%", "with properties %-machineproperty%", "with furnace properties %-machineproperty%"}) {
+            expr(propPat, a -> Expr.fn(c -> {
+                Object o = a[0] == null ? null : a[0].one(c);
+                if (o instanceof Props p) return p;
+                return o == null ? new Props(1, 1) : parseProps(Types.str(o));
+            }));
+        }
         for (String pat : new String[]{
                 "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
                 "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {
@@ -145,11 +147,13 @@ public final class SkriptVirtualFurnaceParity {
             }));
         }
         Types.resolver("machineproperty|machineproperties", raw -> parseProps(raw));
-        expr("with [[furnace ]properties] %-machineproperty%", a -> Expr.fn(c -> {
-            Object o = a[0] == null ? null : a[0].one(c);
-            if (o instanceof Props p) return p;
-            return o == null ? new Props(1, 1) : parseProps(Types.str(o));
-        }));
+        for (String propPat : new String[]{"with %-machineproperty%", "with properties %-machineproperty%", "with furnace properties %-machineproperty%"}) {
+            expr(propPat, a -> Expr.fn(c -> {
+                Object o = a[0] == null ? null : a[0].one(c);
+                if (o instanceof Props p) return p;
+                return o == null ? new Props(1, 1) : parseProps(Types.str(o));
+            }));
+        }
         for (String pat : new String[]{
                 "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
                 "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {

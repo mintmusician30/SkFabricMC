@@ -102,7 +102,7 @@ public final class TimespanBossbarBanSyntax {
             cond("%bossbars% (has|have) " + f[0] + " flag", (c, a) -> all(a[0], c, t));
             cond("%bossbars% (does not|do not) have " + f[0] + " flag", (c, a) -> none(a[0], c, t));
         }
-        chain("progress", o -> o instanceof ServerBossEvent b ? (Object) (double) b.getProgress() : null, (o, v) -> { if (o instanceof ServerBossEvent b) b.setProgress((float) Math.max(0, Math.min(1, Types.toNum(v)))); });
+        chain("progress", o -> o instanceof ServerBossEvent b ? (Object) (double) (b.getProgress() * 100f) : null, (o, v) -> { if (o instanceof ServerBossEvent b) { double p = Types.toNum(v); if (p > 1) p /= 100d; b.setProgress((float) Math.max(0, Math.min(1, p))); } });
         chain("title|titles", o -> o instanceof ServerBossEvent b ? b.getName().getString() : null, (o, v) -> { if (o instanceof ServerBossEvent b) b.setName(Mc.text(Types.str(v))); });
         chain("style|styles", o -> o instanceof ServerBossEvent b ? b.getOverlay().name().toLowerCase(Locale.ROOT) : null, (o, v) -> { if (o instanceof ServerBossEvent b) b.setOverlay(net.minecraft.world.BossEvent.BossBarOverlay.valueOf(Types.str(v).toUpperCase(Locale.ROOT).replace(' ', '_'))); });
         chain("viewers|viewer", o -> o instanceof ServerBossEvent b ? new ArrayList<Object>(b.getPlayers()) : null, null);
