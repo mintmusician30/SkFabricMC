@@ -53,7 +53,7 @@ public final class SkriptPropertyPatternRegistrations {
                             Object v;
                             try { v = d.get().apply(o); } catch (RuntimeException e) { continue; }
                             if (v == null) continue;
-                            if (v instanceof Iterable<?> it) { for (Object x : it) if (x != null) out.add(x); }
+                            if (v instanceof Iterable<?> it && !(v instanceof net.minecraft.world.Container)) { for (Object x : it) if (x != null) out.add(x); }
                             else out.add(v);
                             break;
                         }

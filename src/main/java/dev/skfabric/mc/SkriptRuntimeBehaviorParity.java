@@ -237,6 +237,8 @@ public final class SkriptRuntimeBehaviorParity {
                 tries.add(key);
                 if (key.equals("position") || key.equals("location")) { tries.add("location"); tries.add("position"); }
                 tries.add("event-" + key);
+                String mapped = Exprs.eventKey(key);
+                if (mapped != null) tries.add(mapped);
                 for (String k : tries) {
                     Object v = c.get(k);
                     if (v != null) return v;

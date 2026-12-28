@@ -95,7 +95,12 @@ public final class SkriptNativeSyntax {
         }));
 
         // ---- type names
-        Syntax.expr("(type|class) of %object%", a -> Expr.fn(c -> typeName(a[0].one(c))));
+        Syntax.expr("(type|class) of %object%", a -> Expr.fn(c -> {
+            Object o = a[0].one(c);
+            Props.Def d = Props.find("type");
+            if (d != null && o != null) { Object v = d.get().apply(o); if (v != null) return v; }
+            return typeName(o);
+        }));
 
         // ---- rounding (down/up first so the bare forms don't swallow the direction word)
         Syntax.expr("rounded down %numbers%", a -> c -> map(a[0], c, o -> Math.floor(Types.toNum(o))));

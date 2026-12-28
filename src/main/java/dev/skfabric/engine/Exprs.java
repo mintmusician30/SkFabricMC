@@ -88,10 +88,14 @@ public final class Exprs {
     public static final class PropFirst implements Expr {
         final Expr prop, alt;
         public PropFirst(Expr prop, Expr alt) { this.prop = prop; this.alt = alt; }
-        public boolean changeable() { return prop.changeable(); }
+        public boolean changeable() { return prop.changeable() || (alt != null && alt.changeable()); }
         public List<Object> all(Ctx c) { List<Object> r = prop.all(c); return r.isEmpty() && alt != null ? alt.all(c) : r; }
         public boolean isList() { return prop.isList(); }
-        public void change(Ctx c, Mode m, List<Object> v) { prop.change(c, m, v); }
+        public void change(Ctx c, Mode m, List<Object> v) {
+            // A priority property that has no value for this target (e.g. `title` on a scoreboard) must let the specific expression handle the change.
+            if (prop.all(c).isEmpty() && alt != null && alt.changeable()) alt.change(c, m, v);
+            else prop.change(c, m, v);
+        }
     }
     public static final class Prop implements Expr {
         final Props.Def d; final Expr target;

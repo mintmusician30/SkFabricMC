@@ -534,7 +534,19 @@ public final class PumpkinContextExpressions {
     private static List<Object> directionVectors(List<Object> values) { List<Object> out=new ArrayList<>(); for(Object v:values){String s=Types.str(v).toLowerCase(Locale.ROOT); out.add(s.contains("north")?new Types.Vector(0,0,-1):s.contains("south")?new Types.Vector(0,0,1):s.contains("east")?new Types.Vector(1,0,0):s.contains("west")?new Types.Vector(-1,0,0):s.contains("up")||s.contains("above")?new Types.Vector(0,1,0):s.contains("down")||s.contains("below")?new Types.Vector(0,-1,0):new Types.Vector(0,0,0));} return out; }
     private static Object vectorToLocation(Expr[] a,Ctx c){return vector(a[0].one(c));}
     private static Object normalize(Object v){return vector(v).normalize();}
-    private static double countMatching(List<Object> types,List<Object> inventory){double n=0;for(Object x:inventory)for(Object t:types)if(Types.equal(x,t))n++;return n;}
+    private static double countMatching(List<Object> types,List<Object> inventory){
+        double n=0;
+        for(Object inv:inventory) for(Object x:(List<?>)inventoryContents(inv)){
+            Object item=x; double count=1;
+            try { item=x.getClass().getMethod("getItem").invoke(x); Object c=x.getClass().getMethod("getCount").invoke(x); if(c instanceof Number cn) count=cn.doubleValue(); } catch(Exception ignored){}
+            for(Object t:types){
+                Object spec=t;
+                if(t!=null && t.getClass().getSimpleName().equals("ItemStack")) try { spec=t.getClass().getMethod("getItem").invoke(t); } catch(Exception ignored){}
+                if(Types.equal(item,spec)){ n+=count; break; }
+            }
+        }
+        return n;
+    }
     private static List<Object> slots(List<Object> indices,Object inventory){if(inventory instanceof List<?> l){List<Object> out=new ArrayList<>();for(Object i:indices){int n=(int)Types.toNum(i)-1;if(n>=0&&n<l.size())out.add(l.get(n));}return out;}return List.of();}
     private static Object randomCharacter(String a,String b){if(a.isEmpty()||b.isEmpty())return "";int lo=a.codePointAt(0),hi=b.codePointAt(0);if(lo>hi){int t=lo;lo=hi;hi=t;}return new String(Character.toChars(ThreadLocalRandom.current().nextInt(lo,hi+1)));}
     private static Object cylindrical(double radius,double yaw,double height){double a=Math.toRadians(yaw);return new Types.Vector(Math.cos(a)*radius,height,Math.sin(a)*radius);}

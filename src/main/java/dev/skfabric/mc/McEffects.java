@@ -199,6 +199,12 @@ public final class McEffects {
             if (a[1].changeable()) { a[1].change(c, Expr.Mode.REMOVE, a[0].all(c)); return; }
             for (Container inv : containers(a[1], c)) for (Object spec : a[0].all(c)) removeItems(inv, Mc.itemOf(spec), Integer.MAX_VALUE);
         });
+        effect("remove all %itemtypes% from [the] %objects%'[s] inventory", (c, a) -> {
+            for (Container inv : containers(a[1], c)) for (Object spec : a[0].all(c)) removeItems(inv, Mc.itemOf(spec), Integer.MAX_VALUE);
+        });
+        effect("remove all %itemtypes% from [the] inventory of %objects%", (c, a) -> {
+            for (Container inv : containers(a[1], c)) for (Object spec : a[0].all(c)) removeItems(inv, Mc.itemOf(spec), Integer.MAX_VALUE);
+        });
         effect("remove %itemstacks% from %objects%", (c, a) -> {
             if (a[1].changeable()) { a[1].change(c, Expr.Mode.REMOVE, a[0].all(c)); return; }
             for (Container inv : containers(a[1], c)) for (Object it : a[0].all(c)) { ItemStack s = Mc.stackOf(it); removeItems(inv, s.getItem(), s.getCount()); }

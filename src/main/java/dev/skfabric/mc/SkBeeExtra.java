@@ -136,8 +136,22 @@ public final class SkBeeExtra {
         Syntax.effect("set boss bar %string% style to %string%", (c, a) -> bar(Types.str(a[0].one(c))).setOverlay(style(Types.str(a[1].one(c)))));
         Syntax.effect("add %players% to boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); });
         Syntax.effect("remove %players% from boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); });
-        Syntax.effect("add %players% to %bossbars%", (c, a) -> { for (Object o : a[1].all(c)) { ServerBossEvent b = findBar(o); if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(o) + "' (create it first)"); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); } });
-        Syntax.effect("remove %players% from %bossbars%", (c, a) -> { for (Object o : a[1].all(c)) { ServerBossEvent b = findBar(o); if (b == null) continue; for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); } });
+        Syntax.effect("add %players% to %bossbars%", (c, a) -> {
+            List<Object> targets = a[1].all(c);
+            if (targets.stream().noneMatch(o -> findBar(o) != null)) {
+                if (a[1].changeable()) { a[1].change(c, Expr.Mode.ADD, a[0].all(c)); return; }
+                throw new SkriptException("Unknown boss bar '" + (targets.isEmpty() ? "<none>" : Types.str(targets.get(0))) + "' (create it first)");
+            }
+            for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(o) + "' (create it first)"); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); }
+        });
+        Syntax.effect("remove %players% from %bossbars%", (c, a) -> {
+            List<Object> targets = a[1].all(c);
+            if (targets.stream().noneMatch(o -> findBar(o) != null)) {
+                if (a[1].changeable()) { a[1].change(c, Expr.Mode.REMOVE, a[0].all(c)); return; }
+                return;
+            }
+            for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) continue; for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); }
+        });
         Syntax.effect("show boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(true));
         Syntax.effect("hide boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(false));
         Syntax.cond("boss bar %string% exists", (c, a) -> findBar(Types.str(a[0].one(c))) != null);
