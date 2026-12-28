@@ -1,0 +1,33 @@
+name: Release Upload 0.1.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-upload-012.yml
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build jar
+        run: bash ./gradlew --no-daemon jar
+      - name: Upload asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.1.2 build/libs/skfabric-0.1.2.jar --clobber
+      - name: Remove temporary workflow
+        shell: bash
+        run: |
+          git config user.name "mintmusician30"
+          git config user.email "140821506+mintmusician30@users.noreply.github.com"
+          git rm .github/workflows/release-upload-012.yml
+          git commit -m "Remove temporary release upload workflow"
+          git push origin main
