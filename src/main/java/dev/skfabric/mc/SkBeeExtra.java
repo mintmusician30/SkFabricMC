@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkBeeExtra {
     private SkBeeExtra() {}
     private static final Map<String, ServerBossEvent> BARS = new ConcurrentHashMap<>();
+    private static final Map<String, String> BARS_OWNER = new ConcurrentHashMap<>();
 
     private static ServerBossEvent bar(String id) {
         ServerBossEvent b = BARS.get(id.toLowerCase(Locale.ROOT));
@@ -57,6 +58,18 @@ public final class SkBeeExtra {
     public static void reset() {
         for (ServerBossEvent b : BARS.values()) { try { b.removeAllPlayers(); b.setVisible(false); } catch (RuntimeException ignored) {} }
         BARS.clear();
+        BARS_OWNER.clear();
+    }
+
+    /** Clears boss bars created by one script, for `/sk reload <file>`. */
+    public static void resetScript(String script) {
+        for (var it = BARS.entrySet().iterator(); it.hasNext();) {
+            var e = it.next();
+            if (!script.equals(BARS_OWNER.get(e.getKey()))) continue;
+            try { e.getValue().removeAllPlayers(); e.getValue().setVisible(false); } catch (RuntimeException ignored) {}
+            BARS_OWNER.remove(e.getKey());
+            it.remove();
+        }
     }
 
     public static void register() {
@@ -78,10 +91,13 @@ public final class SkBeeExtra {
             String id = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT);
             if (BARS.containsKey(id)) throw new SkriptException("Boss bar '" + id + "' already exists");
             BARS.put(id, new ServerBossEvent(UUID.randomUUID(), Mc.text(Types.str(a[1].one(c))), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS));
+            if (c.script != null) BARS_OWNER.put(id, c.script);
         });
         Syntax.effect("(delete|remove) boss bar %string%", (c, a) -> {
-            ServerBossEvent b = BARS.remove(Types.str(a[0].one(c)).toLowerCase(Locale.ROOT));
+            String id = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT);
+            ServerBossEvent b = BARS.remove(id);
             if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(a[0].one(c)) + "'");
+            BARS_OWNER.remove(id);
             b.removeAllPlayers();
         });
         Syntax.effect("set boss bar %string% (title|name) to %string%", (c, a) -> bar(Types.str(a[0].one(c))).setName(Mc.text(Types.str(a[1].one(c)))));

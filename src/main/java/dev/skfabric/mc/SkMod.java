@@ -335,15 +335,23 @@ public final class SkMod implements ModInitializer {
 
     /** (Re)loads one script: removes whatever it registered, then parses it again. */
     static List<String> loadOne(String name) {
-        Bus.removeScript(name);
+        unloadOne(name);
         String src = readScript(name);
         if (src == null) return List.of(name + ": no such script file");
         List<String> errs = Parser.load(name, src);
         registerScriptCommands();
+        Bus.fire("load", name, c -> {});
         lastErrors = new ArrayList<>(lastErrors);
         lastErrors.removeIf(e -> e.startsWith(name + ","));
         lastErrors.addAll(errs);
         return errs;
+    }
+
+    /** Runs one script's unload event, clears its boss bars, then removes what it registered. */
+    static int unloadOne(String name) {
+        Bus.fire("unload", name, c -> {});
+        SkBeeExtra.resetScript(name);
+        return Bus.removeScript(name);
     }
 
     private static final com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> ALL_FILES =
@@ -425,7 +433,7 @@ public final class SkMod implements ModInitializer {
                 .then(Commands.literal("unload").then(Commands.argument("file", StringArgumentType.greedyString()).suggests(LOADED_FILES).executes(ctx -> {
                     String f = resolveScriptName(file(ctx));
                     if (!Bus.scripts().contains(f)) { say(ctx, "'" + f + "' isn't loaded."); return 0; }
-                    int n = Bus.removeScript(f);
+                    int n = unloadOne(f);
                     say(ctx, "Unloaded " + f + " (" + n + " triggers/commands/functions removed). Use /sk load to bring it back.");
                     return 1;
                 })))
@@ -433,7 +441,7 @@ public final class SkMod implements ModInitializer {
                     String f = file(ctx);
                     Path from = scriptsDir.resolve(f).normalize();
                     if (isDisabled(f) || !from.startsWith(scriptsDir) || !Files.isRegularFile(from)) { say(ctx, "No enabled script '" + f + "'."); return 0; }
-                    try { Bus.removeScript(f); Files.move(from, scriptsDir.resolve(disabledName(f))); }
+                    try { unloadOne(f); Files.move(from, scriptsDir.resolve(disabledName(f))); }
                     catch (IOException e) { say(ctx, "Couldn't rename " + f + ": " + e.getMessage()); return 0; }
                     say(ctx, "Disabled " + f + " (renamed to " + disabledName(f) + ").");
                     return 1;
