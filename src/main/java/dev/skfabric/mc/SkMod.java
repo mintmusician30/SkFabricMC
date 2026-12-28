@@ -438,7 +438,7 @@ public final class SkMod implements ModInitializer {
                     return 1;
                 })))
                 .then(Commands.literal("disable").then(Commands.argument("file", StringArgumentType.greedyString()).suggests(ENABLED_FILES).executes(ctx -> {
-                    String f = file(ctx);
+                    String f = resolveScriptName(file(ctx));
                     Path from = scriptsDir.resolve(f).normalize();
                     if (isDisabled(f) || !from.startsWith(scriptsDir) || !Files.isRegularFile(from)) { say(ctx, "No enabled script '" + f + "'."); return 0; }
                     try { unloadOne(f); Files.move(from, scriptsDir.resolve(disabledName(f))); }
@@ -447,7 +447,8 @@ public final class SkMod implements ModInitializer {
                     return 1;
                 })))
                 .then(Commands.literal("enable").then(Commands.argument("file", StringArgumentType.greedyString()).suggests(DISABLED_FILES).executes(ctx -> {
-                    String f = enabledName(file(ctx));
+                    String f = enabledName(file(ctx).trim().replace((char) 92, '/').replaceFirst("^/", ""));
+                    if (!f.endsWith(".sk") && scriptFiles().contains(disabledName(f) + ".sk")) f += ".sk";
                     Path from = scriptsDir.resolve(disabledName(f)).normalize(), to = scriptsDir.resolve(f).normalize();
                     if (!from.startsWith(scriptsDir) || !to.startsWith(scriptsDir) || !Files.isRegularFile(from)) { say(ctx, "No disabled script '" + f + "'."); return 0; }
                     try { Files.move(from, to); } catch (IOException e) { say(ctx, "Couldn't rename: " + e.getMessage()); return 0; }
