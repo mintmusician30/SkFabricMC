@@ -16,13 +16,82 @@ jobs:
       - name: Apply fix
         shell: bash
         run: |
-          cat > /tmp/reload-fix.b64 <<'B64'
-          ZGlmZiAtLWdpdCBhL3NyYy9tYWluL2phdmEvZGV2L3NrZmFicmljL21jL1NrQmVlRXh0cmEuamF2YSBiL3NyYy9tYWluL2phdmEvZGV2L3NrZmFicmljL21jL1NrQmVlRXh0cmEuamF2YQppbmRleCAyOGFhN2FmLi43MmM1ZjhhIDEwMDY0NAotLS0gYS9zcmMvbWFpbi9qYXZhL2Rldi9za2ZhYnJpYy9tYy9Ta0JlZUV4dHJhLmphdmEKKysrIGIvc3JjL21haW4vamF2YS9kZXYvc2tmYWJyaWMvbWMvU2tCZWVFeHRyYS5qYXZhCkBAIC0yOSw2ICsyOSw3IEBAIGltcG9ydCBqYXZhLnV0aWwuY29uY3VycmVudC5Db25jdXJyZW50SGFzaE1hcDsKIHB1YmxpYyBmaW5hbCBjbGFzcyBTa0JlZUV4dHJhIHsKICAgICBwcml2YXRlIFNrQmVlRXh0cmEoKSB7fQogICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIE1hcDxTdHJpbmcsIFNlcnZlckJvc3NFdmVudD4gQkFSUyA9IG5ldyBDb25jdXJyZW50SGFzaE1hcDw+KCk7CisgICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgTWFwPFN0cmluZywgU3RyaW5nPiBCQVJTX09XTkVSID0gbmV3IENvbmN1cnJlbnRIYXNoTWFwPD4oKTsKIAogICAgIHByaXZhdGUgc3RhdGljIFNlcnZlckJvc3NFdmVudCBiYXIoU3RyaW5nIGlkKSB7CiAgICAgICAgIFNlcnZlckJvc3NFdmVudCBiID0gQkFSUy5nZXQoaWQudG9Mb3dlckNhc2UoTG9jYWxlLlJPT1QpKTsKQEAgLTU3LDYgKzU4LDE4IEBAIHB1YmxpYyBmaW5hbCBjbGFzcyBTa0JlZUV4dHJhIHsKICAgICBwdWJsaWMgc3RhdGljIHZvaWQgcmVzZXQoKSB7CiAgICAgICAgIGZvciAoU2VydmVyQm9zc0V2ZW50IGIgOiBCQVJTLnZhbHVlcygpKSB7IHRyeSB7IGIucmVtb3ZlQWxsUGxheWVycygpOyBiLnNldFZpc2libGUoZmFsc2UpOyB9IGNhdGNoIChSdW50aW1lRXhjZXB0aW9uIGlnbm9yZWQpIHt9IH0KICAgICAgICAgQkFSUy5jbGVhcigpOworICAgICAgICBCQVJTX09XTkVSLmNsZWFyKCk7CisgICAgfQorCisgICAgLyoqIENsZWFycyBib3NzIGJhcnMgY3JlYXRlZCBieSBvbmUgc2NyaXB0LCBmb3IgYC9zayByZWxvYWQgPGZpbGU+YC4gKi8KKyAgICBwdWJsaWMgc3RhdGljIHZvaWQgcmVzZXRTY3JpcHQoU3RyaW5nIHNjcmlwdCkgeworICAgICAgICBmb3IgKHZhciBpdCA9IEJBUlMuZW50cnlTZXQoKS5pdGVyYXRvcigpOyBpdC5oYXNOZXh0KCk7KSB7CisgICAgICAgICAgICB2YXIgZSA9IGl0Lm5leHQoKTsKKyAgICAgICAgICAgIGlmICghc2NyaXB0LmVxdWFscyhCQVJTX09XTkVSLmdldChlLmdldEtleSgpKSkpIGNvbnRpbnVlOworICAgICAgICAgICAgdHJ5IHsgZS5nZXRWYWx1ZSgpLnJlbW92ZUFsbFBsYXllcnMoKTsgZS5nZXRWYWx1ZSgpLnNldFZpc2libGUoZmFsc2UpOyB9IGNhdGNoIChSdW50aW1lRXhjZXB0aW9uIGlnbm9yZWQpIHt9CisgICAgICAgICAgICBCQVJTX09XTkVSLnJlbW92ZShlLmdldEtleSgpKTsKKyAgICAgICAgICAgIGl0LnJlbW92ZSgpOworICAgICAgICB9CiAgICAgfQogCiAgICAgcHVibGljIHN0YXRpYyB2b2lkIHJlZ2lzdGVyKCkgewpAQCAtNzgsMTAgKzkxLDEzIEBAIHB1YmxpYyBmaW5hbCBjbGFzcyBTa0JlZUV4dHJhIHsKICAgICAgICAgICAgIFN0cmluZyBpZCA9IFR5cGVzLnN0cihhWzBdLm9uZShjKSkudG9Mb3dlckNhc2UoTG9jYWxlLlJPT1QpOwogICAgICAgICAgICBpZiAoQkFSUy5jb250YWluc0tleShpZCkpIHRocm93IG5ldyBTa3JpcHRFeGNlcHRpb24oIkJvc3MgYmFyICciICsgaWQgKyAiJyBhbHJlYWR5IGV4aXN0cyIpOwogICAgICAgICAgICBCQVJTLnB1dChpZCwgbmV3IFNlcnZlckJvc3NFdmVudChVVUlELnJhbmRvbVVVSUQoKSwgTWMudGV4dChUeXBlcy5zdHIoYVsxXS5vbmUoYykpKSwgQm9zc0V2ZW50LkJvc3NCYXJDb2xvci5QVVJQTEUsIEJvc3NFdmVudC5Cb3NzQmFyT3ZlcmxheS5QUk9HUkVTUykpOwogICAgICAgICAgICBpZiAoYy5zY3JpcHQgIT0gbnVsbCkgQkFSU19PV05FUi5wdXQoaWQsIGMuc2NyaXB0KTsKICAgICAgICAgfSk7CiAgICAgICAgIFN5bnRheC5lZmZlY3QoIihkZWxldGV8cmVtb3ZlKSBib3NzIGJhciAlc3RyaW5nJSIsIChjLCBhKSAtPiB7Ci0gICAgICAgICAgICBTZXJ2ZXJCb3NzRXZlbnQgYiA9IEJBUlMucmVtb3ZlKFR5cGVzLnN0cihhWzBdLm9uZShjKSkudG9Mb3dlckNhc2UoTG9jYWxlLlJPT1QpKTsKKyAgICAgICAgICAgIFN0cmluZyBpZCA9IFR5cGVzLnN0cihhWzBdLm9uZShjKSkudG9Mb3dlckNhc2UoTG9jYWxlLlJPT1QpOworICAgICAgICAgICAgU2VydmVyQm9zc0V2ZW50IGIgPSBCQVJTLnJlbW92ZShpZCk7CiAgICAgICAgICAgICBpZiAoYiA9PSBudWxsKSB0aHJvdyBuZXcgU2tyaXB0RXhjZXB0aW9uKCJVbmtub3duIGJvc3MgYmFyICciICsgVHlwZXMuc3RyKGFbMF0ub25lKGMpKSArICInIik7CisgICAgICAgICAgICBCQVJTX09XTkVSLnJlbW92ZShpZCk7CiAgICAgICAgICAgICBiLnJlbW92ZUFsbFBsYXllcnMoKTsKICAgICAgICAgfSk7CiAgICA
-          gICAgIFN5bnRheC5lZmZlY3QoInNldCBib3NzIGJhciAlc3RyaW5nJSAodGl0bGV8bmFtZSkgdG8gJXN0cmluZyUiLCAoYywgYSkgLT4gYmFyKFR5cGVzLnN0cihhWzBdLm9uZShjKSkpLnNldE5hbWUoTWMudGV4dChUeXBlcy5zdHIoYVsxXS5vbmUoYykpKSkpOwpkaWZmIC0tZ2l0IGEvc3JjL21haW4vamF2YS9kZXYvc2tmYWJyaWMvbWMvU2tNb2QuamF2YSBiL3NyYy9tYWluL2phdmEvZGV2L3NrZmFicmljL21jL1NrTW9kLmphdmEKaW5kZXggMWZlMTVmYy4uMjYxYjg0ZSAxMDA2NDQKLS0tIGEvc3JjL21haW4vamF2YS9kZXYvc2tmYWJyaWMvbWMvU2tNb2QuamF2YQorKysgYi9zcmMvbWFpbi9qYXZhL2Rldi9za2ZhYnJpYy9tYy9Ta01vZC5qYXZhCkBAIC0zMzMsMTkgKzMzMywyNyBAQCBwdWJsaWMgZmluYWwgY2xhc3MgU2tNb2QgaW1wbGVtZW50cyBNb2RJbml0aWFsaXplciB7CiAgICAgc3RhdGljIFN0cmluZyBlbmFibGVkTmFtZShTdHJpbmcgbmFtZSkgeyBpbnQgaSA9IG5hbWUubGFzdEluZGV4T2YoJy8nKSArIDE7IHJldHVybiBuYW1lLnN1YnN0cmluZygwLCBpKSArIG5hbWUuc3Vic3RyaW5nKGkpLnJlcGxhY2VGaXJzdCgiXi0iLCAiIik7IH0KICAgICBzdGF0aWMgU3RyaW5nIGRpc2FibGVkTmFtZShTdHJpbmcgbmFtZSkgeyBpbnQgaSA9IG5hbWUubGFzdEluZGV4T2YoJy8nKSArIDE7IHJldHVybiBuYW1lLnN1YnN0cmluZygwLCBpKSArICItIiArIG5hbWUuc3Vic3RyaW5nKGkpLnJlcGxhY2VGaXJzdCgiXi0iLCAiIik7IH0KIAotICAgIC8qKiAoUmUpbG9hZHMgb25lIHNjcmlwdDogcmVtb3ZlcyB3aGF0ZXZlciBpdCByZWdpc3RlcmVkLCB0aGVuIHBhcnNlcyBpdCBhZ2Fpbi4gKi8KKyAgICAvKiogKFJlKWxvYWRzIG9uZSBzY3JpcHQ6IHJ1bnMgaXRzIHVubG9hZCBldmVudCwgcmVtb3ZlcyB3aGF0ZXZlciBpdCByZWdpc3RlcmVkLCB0aGVuIHBhcnNlcyBpdCBhZ2Fpbi4gKi8KICAgICBzdGF0aWMgTGlzdDxTdHJpbmc+IGxvYWRPbmUoU3RyaW5nIG5hbWUpIHsKLSAgICAgICAgQnVzLnJlbW92ZVNjcmlwdChuYW1lKTsKKyAgICAgICAgdW5sb2FkT25lKG5hbWUpOwogICAgICAgICBTdHJpbmcgc3JjID0gcmVhZFNjcmlwdChuYW1lKTsKICAgICAgICAgaWYgKHNyYyA9PSBudWxsKSByZXR1cm4gTGlzdC5vZihuYW1lICsgIjogbm8gc3VjaCBzY3JpcHQgZmlsZSIpOwogICAgICAgICBMaXN0PFN0cmluZz4gZXJycyA9IFBhcnNlci5sb2FkKG5hbWUsIHNyYyk7CiAgICAgICAgIHJlZ2lzdGVyU2NyaXB0Q29tbWFuZHMoKTsKKyAgICAgICAgQnVzLmZpcmUoImxvYWQiLCBuYW1lLCBjIC0+IHt9KTsKICAgICAgICAgbGFzdEVycm9ycyA9IG5ldyBBcnJheUxpc3Q8PihsYXN0RXJyb3JzKTsKICAgICAgICAgbGFzdEVycm9ycy5yZW1vdmVJZihlIC0+IGUuc3RhcnRzV2l0aChuYW1lICsgIiwiKSk7CiAgICAgICAgIGxhc3RFcnJvcnMuYWRkQWxsKGVycnMpOwogICAgICAgICByZXR1cm4gZXJyczsKICAgICB9CiAKKyAgICAvKiogUnVucyBvbmUgc2NyaXB0J3MgdW5sb2FkIGV2ZW50LCBjbGVhcnMgaXRzIGJvc3MgYmFycywgdGhlbiByZW1vdmVzIHdoYXQgaXQgcmVnaXN0ZXJlZC4gKi8KKyAgICBzdGF0aWMgaW50IHVubG9hZE9uZShTdHJpbmcgbmFtZSkgeworICAgICAgICBCdXMuZmlyZSgidW5sb2FkIiwgbmFtZSwgYyAtPiB7fSk7CisgICAgICAgIFNrQmVlRXh0cmEucmVzZXRTY3JpcHQobmFtZSk7CisgICAgICAgIHJldHVybiBCdXMucmVtb3ZlU2NyaXB0KG5hbWUpOworICAgIH0KKwogICAgIHByaXZhdGUgc3RhdGljIGZpbmFsIGNvbS5tb2phbmcuYnJpZ2FkaWVyLnN1Z2dlc3Rpb24uU3VnZ2VzdGlvblByb3ZpZGVyPENvbW1hbmRTb3VyY2VTdGFjaz4gQUxMX0ZJTEVTID0KICAgICAgICAgICAgIChjdHgsIGIpIC0+IG5ldC5taW5lY3JhZnQuY29tbWFuZHMuU2hhcmVkU3VnZ2VzdGlvblByb3ZpZGVyLnN1Z2dlc3Qoc2NyaXB0RmlsZXMoKSwgYik7CiAgICAgcHJpdmF0ZSBzdGF0aWMgZmluYWwgY29tLm1vamFuZy5icmlnYWRpZXIuc3VnZ2VzdGlvbi5TdWdnZXN0aW9uUHJvdmlkZXI8Q29tbWFuZFNvdXJjZVN0YWNrPiBMT0FERURfRklMRVMgPQpAQCAtNDI1LDIyICs0MzMsMjcgQEAgcHVibGljIGZpbmFsIGNsYXNzIFNrTW9kIGltcGxlbWVudHMgTW9kSW5pdGlhbGl6ZXIgewogICAgICAgICAgICAgICAgIC50aGVuKENvbW1hbmRzLmxpdGVyYWwoInVubG9hZCIpLnRoZW4oQ29tbWFuZHMuYXJndW1lbnQoImZpbGUiLCBTdHJpbmdBcmd1bWVudFR5cGUuZ3JlZWR5U3RyaW5nKCkpLnN1Z2dlc3RzKExPQURFRF9GSUxFUykuZXhlY3V0ZXMoY3R4IC0+IHsKICAgICAgICAgICAgICAgICAgICAgU3RyaW5nIGYgPSByZXNvbHZlU2NyaXB0TmFtZShmaWxlKGN0eCkpOwogICAgICAgICAgICAgICAgICAgICBpZiAoIUJ1cy5zY3JpcHRzKCkuY29udGFpbnMoZikpIHsgc2F5KGN0eCwgIiciICsgZiArICInIGlzbid0IGxvYW
-          RlZC4iKTsgcmV0dXJuIDA7IH0KLSAgICAgICAgICAgICAgICAgICAgaW50IG4gPSBCdXMucmVtb3ZlU2NyaXB0KGYpOworICAgICAgICAgICAgICAgICAgICBpbnQgbiA9IHVubG9hZE9uZShmKTsKICAgICAgICAgICAgICAgICAgICAgc2F5KGN0eCwgIlVubG9hZGVkICIgKyBmICsgIiAoIiArIG4gKyAiIHRyaWdnZXJzL2NvbW1hbmRzL2Z1bmN0aW9ucyByZW1vdmVkKS4gVXNlIC9zayBsb2FkIHRvIGJyaW5nIGl0IGJhY2suIik7CiAgICAgICAgICAgICAgICAgICAgIHJldHVybiAxOwogICAgICAgICAgICAgICAgIH0pKSkKICAgICAgICAgICAgICAgICAudGhlbihDb21tYW5kcy5saXRlcmFsKCJkaXNhYmxlIikudGhlbihDb21tYW5kcy5hcmd1bWVudCgiZmlsZSIsIFN0cmluZ0FyZ3VtZW50VHlwZS5ncmVlZHlTdHJpbmcoKSkuc3VnZ2VzdHMoRU5BQkxFRF9GSUxFUykuZXhlY3V0ZXMoY3R4IC0+IHsKLSAgICAgICAgICAgICAgICAgICAgU3RyaW5nIGYgPSBmaWxlKGN0eCk7CisgICAgICAgICAgICAgICAgICAgIFN0cmluZyBmID0gcmVzb2x2ZVNjcmlwdE5hbWUoZmlsZShjdHgpKTsKICAgICAgICAgICAgICAgICAgICAgUGF0aCBmcm9tID0gc2NyaXB0c0Rpci5yZXNvbHZlKGYpLm5vcm1hbGl6ZSgpOwogICAgICAgICAgICAgICAgICAgICBpZiAoaXNEaXNhYmxlZChmKSB8fCAhZnJvbS5zdGFydHNXaXRoKHNjcmlwdHNEaXIpIHx8ICFGaWxlcy5pc1JlZ3VsYXJGaWxlKGZyb20pKSB7IHNheShjdHgsICJObyBlbmFibGVkIHNjcmlwdCAnIiArIGYgKyAiJy4iKTsgcmV0dXJuIDA7IH0KLSAgICAgICAgICAgICAgICAgICAgdHJ5IHsgQnVzLnJlbW92ZVNjcmlwdChmKTsgRmlsZXMubW92ZShmcm9tLCBzY3JpcHRzRGlyLnJlc29sdmUoZGlzYWJsZWROYW1lKGYpKSk7IH0KKyAgICAgICAgICAgICAgICAgICAgdHJ5IHsgdW5sb2FkT25lKGYpOyBGaWxlcy5tb3ZlKGZyb20sIHNjcmlwdHNEaXIucmVzb2x2ZShkaXNhYmxlZE5hbWUoZikpKTsgfQogICAgICAgICAgICAgICAgICAgICBjYXRjaCAoSU9FeGNlcHRpb24gZSkgeyBzYXkoY3R4LCAiQ291bGRuJ3QgcmVuYW1lICIgKyBmICsgIjogIiArIGUuZ2V0TWVzc2FnZSgpKTsgcmV0dXJuIDA7IH0KICAgICAgICAgICAgICAgICAgICAgc2F5KGN0eCwgIkRpc2FibGVkICIgKyBmICsgIiAocmVuYW1lZCB0byAiICsgZGlzYWJsZWROYW1lKGYpICsgIikuIik7CiAgICAgICAgICAgICAgICAgICAgIHJldHVybiAxOwogICAgICAgICAgICAgICAgIH0pKSkKICAgICAgICAgICAgICAgICAudGhlbihDb21tYW5kcy5saXRlcmFsKCJlbmFibGUiKS50aGVuKENvbW1hbmRzLmFyZ3VtZW50KCJmaWxlIiwgU3RyaW5nQXJndW1lbnRUeXBlLmdyZWVkeVN0cmluZygpKS5zdWdnZXN0cyhESVNBQkxFRF9GSUxFUykuZXhlY3V0ZXMoY3R4IC0+IHsKLSAgICAgICAgICAgICAgICAgICAgU3RyaW5nIGYgPSBlbmFibGVkTmFtZShmaWxlKGN0eCkpOwotICAgICAgICAgICAgICAgICAgICBQYXRoIGZyb20gPSBzY3JpcHRzRGlyLnJlc29sdmUoZGlzYWJsZWROYW1lKGYpKS5ub3JtYWxpemUoKSwgdG8gPSBzY3JpcHRzRGlyLnJlc29sdmUoZikubm9ybWFsaXplKCk7CisgICAgICAgICAgICAgICAgICAgIFN0cmluZyByYXcgPSBmaWxlKGN0eCkudHJpbSgpLnJlcGxhY2UoJ1xcJywgJy8nKTsKKyAgICAgICAgICAgICAgICAgICAgaWYgKHJhdy5zdGFydHNXaXRoKCIvIikpIHJhdyA9IHJhdy5zdWJzdHJpbmcoMSk7CisgICAgICAgICAgICAgICAgICAgIFN0cmluZyBmID0gZW5hYmxlZE5hbWUocmF3KTsKKyAgICAgICAgICAgICAgICAgICAgU3RyaW5nIG9mZiA9IGRpc2FibGVkTmFtZShmKTsKKyAgICAgICAgICAgICAgICAgICAgaWYgKCFvZmYuZW5kc1dpdGgoIi5zayIpICYmIHNjcmlwdEZpbGVzKCkuY29udGFpbnMob2ZmICsgIi5zayIpKSBvZmYgKz0gIi5zayI7CisgICAgICAgICAgICAgICAgICAgIGYgPSBlbmFibGVkTmFtZShvZmYpOworICAgICAgICAgICAgICAgICAgICBQYXRoIGZyb20gPSBzY3JpcHRzRGlyLnJlc29sdmUob2ZmKS5ub3JtYWxpemUoKSwgdG8gPSBzY3JpcHRzRGlyLnJlc29sdmUoZikubm9ybWFsaXplKCk7CiAgICAgICAgICAgICAgICAgICAgIGlmICghZnJvbS5zdGFydHNXaXRoKHNjcmlwdHNEaXIpIHx8ICF0by5zdGFydHNXaXRoKHNjcmlwdHNEaXIpIHx8ICFGaWxlcy5pc1JlZ3VsYXJGaWxlKGZyb20pKSB7IHNheShjdHgsICJObyBkaXNhYmxlZCBzY3JpcHQgJyIgKyBmICsgIicuIik7IHJldHVybiAwOyB9CiAgICAgICAgICAgICAgICAgICAgIHRyeSB7IEZpbGVzLm1vdmUoZnJvbSwgdG8pOyB9IGNhdGNoIChJT0V4Y2VwdGlvbiBlKSB7IHNheShjdHgsICJDb3VsZG4ndCByZW5hbWU6ICIgKyBlLmdldE1lc3NhZ2UoKSk7IHJldHVybiAwOyB9CiAgICAgICAgICAgICAgICAgICAgIHJldHVybiByZXBvcnQoY3R4LCAiRW5hYmxlZCAiICsgZiwgbG9hZE9uZShmKSk7Cg==
-          B64
-          base64 -d /tmp/reload-fix.b64 > /tmp/reload-fix.patch
-          git apply /tmp/reload-fix.patch
+          cat > /tmp/apply_fix.py <<'PYEOF'
+          from pathlib import Path
+          p = Path('src/main/java/dev/skfabric/mc/SkMod.java')
+          s = p.read_text()
+          s = s.replace('''    static List<String> loadOne(String name) {
+                  Bus.removeScript(name);
+          ''', '''    static List<String> loadOne(String name) {
+                  unloadOne(name);
+          ''', 1)
+          s = s.replace('''        registerScriptCommands();
+                  lastErrors = new ArrayList<>(lastErrors);
+          ''', '''        registerScriptCommands();
+                  Bus.fire("load", name, c -> {});
+                  lastErrors = new ArrayList<>(lastErrors);
+          ''', 1)
+          s = s.replace('''        return errs;
+              }
+          
+              private static final com.mojang.brigadier.suggestion''', '''        return errs;
+              }
+          
+              /** Runs one script's unload event, clears its boss bars, then removes what it registered. */
+              static int unloadOne(String name) {
+                  Bus.fire("unload", name, c -> {});
+                  SkBeeExtra.resetScript(name);
+                  return Bus.removeScript(name);
+              }
+          
+              private static final com.mojang.brigadier.suggestion''', 1)
+          s = s.replace('int n = Bus.removeScript(f);', 'int n = unloadOne(f);', 1)
+          s = s.replace('try { Bus.removeScript(f); Files.move(from, scriptsDir.resolve(disabledName(f))); }', 'try { unloadOne(f); Files.move(from, scriptsDir.resolve(disabledName(f))); }', 1)
+          p.write_text(s)
+          p = Path('src/main/java/dev/skfabric/mc/SkBeeExtra.java')
+          s = p.read_text()
+          s = s.replace('''    private static final Map<String, ServerBossEvent> BARS = new ConcurrentHashMap<>();
+          ''', '''    private static final Map<String, ServerBossEvent> BARS = new ConcurrentHashMap<>();
+              private static final Map<String, String> BARS_OWNER = new ConcurrentHashMap<>();
+          ''', 1)
+          s = s.replace('''        BARS.clear();
+              }
+          ''', '''        BARS.clear();
+                  BARS_OWNER.clear();
+              }
+          
+              /** Clears boss bars created by one script, for `/sk reload <file>`. */
+              public static void resetScript(String script) {
+                  for (var it = BARS.entrySet().iterator(); it.hasNext();) {
+                      var e = it.next();
+                      if (!script.equals(BARS_OWNER.get(e.getKey()))) continue;
+                      try { e.getValue().removeAllPlayers(); e.getValue().setVisible(false); } catch (RuntimeException ignored) {}
+                      BARS_OWNER.remove(e.getKey());
+                      it.remove();
+                  }
+              }
+          ''', 1)
+          s = s.replace('''            BARS.put(id, new ServerBossEvent(UUID.randomUUID(), Mc.text(Types.str(a[1].one(c))), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS));
+                  });
+                  Syntax.effect("(delete|remove) boss bar %string%", (c, a) -> {
+                      ServerBossEvent b = BARS.remove(Types.str(a[0].one(c)).toLowerCase(Locale.ROOT));
+                      if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(a[0].one(c)) + "'");
+                      b.removeAllPlayers();
+                  });
+          ''', '''            BARS.put(id, new ServerBossEvent(UUID.randomUUID(), Mc.text(Types.str(a[1].one(c))), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS));
+                      if (c.script != null) BARS_OWNER.put(id, c.script);
+                  });
+                  Syntax.effect("(delete|remove) boss bar %string%", (c, a) -> {
+                      String id = Types.str(a[0].one(c)).toLowerCase(Locale.ROOT);
+                      ServerBossEvent b = BARS.remove(id);
+                      if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(a[0].one(c)) + "'");
+                      BARS_OWNER.remove(id);
+                      b.removeAllPlayers();
+                  });
+          ''', 1)
+          p.write_text(s)
+          PYEOF
+          python3 /tmp/apply_fix.py
           git config user.name "mintmusician30"
           git config user.email "140821506+mintmusician30@users.noreply.github.com"
           git add src/main/java/dev/skfabric/mc/SkMod.java src/main/java/dev/skfabric/mc/SkBeeExtra.java
