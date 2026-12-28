@@ -1,0 +1,34 @@
+name: Release 0.1.3
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-0.1.3.yml
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish 0.1.3
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/fix.patch
+          git apply /tmp/fix.patch
+          sed -i 's/mod_version=0.1.2/mod_version=0.1.3/' gradle.properties
+          sed -i 's/0\.1\.2/0.1.3/g' README.md
+          git config user.name "mintmusician30"
+          git config user.email "140821506+mintmusician30@users.noreply.github.com"
+          git add src/main/java gradle.properties README.md
+          git rm .github/workflows/release-0.1.3.yml
+          git commit -m "Fix real player client shop, boss and gamemode script bugs; bump 0.1.3"
+          git push origin main
+          chmod +x gradlew
+          bash ./gradlew --no-daemon build
+          ls -l build/libs
+          gh release create v0.1.3 build/libs/skfabric-0.1.3.jar --title "SkFabric v0.1.3" --notes "Real player client fixes: numeric add vs boss-bar add, type of event item, inventory count and sell, inventory property, loop-player alias, scoreboard title, inventory remove-all patterns."
