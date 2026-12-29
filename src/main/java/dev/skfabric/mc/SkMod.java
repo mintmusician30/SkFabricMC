@@ -3,6 +3,7 @@ package dev.skfabric.mc;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.skfabric.engine.*;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -10,7 +11,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +21,8 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class SkMod implements ModInitializer {
@@ -47,6 +52,9 @@ public final class SkMod implements ModInitializer {
         Bus.errorSink = (m, e) -> {
             if (Config.enableErrorLogging) { LOG.error(m); if (e != null && !(e instanceof SkriptException)) LOG.error("", e); }
         };
+
+        // Diagnostic: -Dskf.trace=1 logs which expression/effect pattern parsed each line.
+        if (System.getProperty("skf.trace") != null) Syntax.trace = x -> System.out.println("[SKTRACE] " + x);
 
         // order matters: first registered match wins
         CoreSyntax.registerBasics();
@@ -128,6 +136,7 @@ public final class SkMod implements ModInitializer {
         SkriptItemInputParity.register();
         SkriptItemSectionParity.register();
         SkriptDialogParity.register();
+        SkriptGuiSyntax.register();
         SkriptSkBeeStructureSections.register();
         SkriptSpawnLocateParity.register();
         SkriptFishingBrewingSyntax.register();
@@ -276,6 +285,7 @@ public final class SkMod implements ModInitializer {
             d.register(Commands.literal(label)
                     .executes(ctx -> runScriptCommand(ctx, label, ""))
                     .then(Commands.argument("args", StringArgumentType.greedyString())
+                            .suggests(argSuggestions(label))
                             .executes(ctx -> runScriptCommand(ctx, label, StringArgumentType.getString(ctx, "args")))));
             added = true;
         }
@@ -283,19 +293,30 @@ public final class SkMod implements ModInitializer {
     }
 
     static int runScriptCommand(CommandContext<CommandSourceStack> ctx, String label, String raw) {
-        Bus.SkCommand cmd = Bus.command(label);
         Object sender = ctx.getSource().getEntity() instanceof ServerPlayer p ? p : Mc.CONSOLE;
-        if (cmd == null) { Mc.send(sender, Component.literal("Unknown command.")); return 0; }
+        if (Bus.command(label) == null) { Mc.send(sender, Component.literal("Unknown command.")); return 0; }
+        return dispatchScriptCommand(ctx.getSource(), label, raw);
+    }
+
+    /** Runs a script command before vanilla dispatch; returns false when no script command has this label. */
+    public static int dispatchScriptCommand(CommandSourceStack source, String label, String raw) {
+        Bus.SkCommand cmd = Bus.command(label);
+        Object sender = source.getEntity() instanceof ServerPlayer p ? p : Mc.CONSOLE;
+        if (cmd == null) return 0;
         boolean isPlayer = sender instanceof ServerPlayer;
         if (cmd.executableBy.startsWith("player") && !isPlayer) { Mc.send(sender, Component.literal("This command can only be used by players.")); return 0; }
         if (cmd.executableBy.startsWith("console") && isPlayer) { Mc.send(sender, Component.literal("This command can only be used from the console.")); return 0; }
         if (cmd.permission != null && sender instanceof ServerPlayer p && !Mc.hasPerm(p, cmd.permission)) {
             Mc.send(sender, Mc.text(cmd.permMessage != null ? cmd.permMessage : "&cYou don't have permission to do that.")); return 0;
         }
-        if (cmd.cooldownTicks > 0 && sender instanceof ServerPlayer p) {
+        if (cmd.cooldownTicks > 0 && sender instanceof ServerPlayer p && (cmd.cooldownBypass == null || !Mc.hasPerm(p, cmd.cooldownBypass))) {
             String k = cmd.name + "/" + p.getUUID();
             long now = Mc.server.getTickCount(), until = COOLDOWNS.getOrDefault(k, 0L);
-            if (now < until) { Mc.send(p, Mc.text("&cYou must wait " + new Types.Timespan(until - now) + " before using this again.")); return 0; }
+            if (now < until) {
+                String wait = String.valueOf(new Types.Timespan(until - now));
+                String msg = cmd.cooldownMessage != null ? cmd.cooldownMessage.replace("%remaining time%", wait).replace("%remaining%", wait) : "&cYou must wait " + wait + " before using this again.";
+                Mc.send(p, Mc.text(msg)); return 0;
+            }
             COOLDOWNS.put(k, now + cmd.cooldownTicks);
         }
         List<Object> args = Bus.parseArgs(cmd, raw);
@@ -366,21 +387,162 @@ public final class SkMod implements ModInitializer {
     private static void say(CommandContext<CommandSourceStack> ctx, String msg) { ctx.getSource().sendSuccess(() -> Component.literal(msg), false); }
     private static String file(CommandContext<CommandSourceStack> ctx) { return StringArgumentType.getString(ctx, "file"); }
 
-    private static int report(CommandContext<CommandSourceStack> ctx, String what, List<String> errs) {
-        if (errs.isEmpty()) say(ctx, what + " OK.");
-        else {
-            String label = what.replaceFirst("^(Reloaded|Loaded|Enabled) ", "");
-            say(ctx, "There are " + errs.size() + " error(s) in " + label + ":");
-            for (String e : errs) say(ctx, "  " + e);
-            say(ctx, "Total errors: " + errs.size());
+    // ------------------------------------------------------------------ Skript-style reload output
+    /** Sends one chat line with the gold [Skript] prefix; &-codes are translated. */
+    private static void tell(CommandSourceStack src, String legacy) {
+        src.sendSuccess(() -> Mc.text("&6[Skript]&r " + legacy), false);
+    }
+
+    /** Prints errors like Skript: "Line N: (file)", the message, then "Line: <source line>". */
+    private static void printErrors(CommandSourceStack src, List<String> errs) {
+        Pattern pe = Pattern.compile("^(.+?), line (\\d+): (.*)$", Pattern.DOTALL);
+        Pattern pe2 = Pattern.compile("^(.+?), line (\\d+), (.*)$", Pattern.DOTALL);
+        Pattern inner = Pattern.compile("^line (\\d+): (.*)$", Pattern.DOTALL);
+        for (String raw : errs) {
+            String file = null; int line = -1; String msg = raw == null ? "" : raw;
+            Matcher m = pe.matcher(msg);
+            if (!m.matches()) m = pe2.matcher(msg);
+            if (m.matches()) {
+                file = m.group(1); line = Integer.parseInt(m.group(2)); msg = m.group(3);
+                Matcher in = inner.matcher(msg);
+                if (in.matches()) { line = Integer.parseInt(in.group(1)); msg = in.group(2); }
+            }
+            if (file != null && line > 0) tell(src, "&cLine " + line + ": &7(" + file + ")");
+            else if (file != null) tell(src, "&cLine: &7(" + file + ")");
+            for (String part : msg.split("\\n", -1)) tell(src, "&e    " + part);
+            String source = file == null || line < 1 ? null : sourceLine(file, line);
+            if (source != null && !source.isBlank()) tell(src, "&6    Line: &e" + source);
         }
-        return errs.isEmpty() ? 1 : 0;
+    }
+    private static String sourceLine(String file, int line) {
+        String src = readScript(file);
+        if (src == null) return null;
+        String[] lines = src.split("\\r?\\n", -1);
+        return line <= lines.length ? lines[line - 1].strip() : null;
+    }
+    /** Runs one script action with Skript-style output. verb is Reloading, Loading or Enabling. */
+    private static int runOne(CommandSourceStack src, String verb, String file, java.util.function.Supplier<List<String>> action) {
+        tell(src, "&f" + verb + " &e" + file + "&f...");
+        long t0 = System.nanoTime();
+        List<String> errs = action.get();
+        long took = Math.max(0, (System.nanoTime() - t0) / 1_000_000);
+        if (errs.isEmpty()) {
+            String past = verb.equals("Reloading") ? "reloaded" : verb.equals("Loading") ? "loaded" : "enabled";
+            tell(src, "&aSuccessfully " + past + " &2" + file + "&a. (" + took + "ms)");
+            return 1;
+        }
+        printErrors(src, errs);
+        tell(src, "&cEncountered &4" + errs.size() + "&c error" + (errs.size() == 1 ? "" : "s") + " while " + verb.toLowerCase(Locale.ROOT) + " &4" + file + "&c! (" + took + "ms)");
+        return 0;
+    }
+    private static int reloadAll(CommandSourceStack src) {
+        tell(src, "&fReloading all scripts...");
+        long t0 = System.nanoTime();
+        List<String> errs = reload(src);
+        long took = Math.max(0, (System.nanoTime() - t0) / 1_000_000);
+        if (errs.isEmpty()) { tell(src, "&aSuccessfully reloaded all scripts. (" + took + "ms)"); return 1; }
+        printErrors(src, errs);
+        tell(src, "&cEncountered &4" + errs.size() + "&c error" + (errs.size() == 1 ? "" : "s") + " while reloading all scripts! (" + took + "ms)");
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ script command tab completion
+    private static final List<String> COMMON_COLORS = List.of("black", "dark blue", "dark green", "dark aqua", "dark red", "dark purple", "gold", "gray", "dark gray", "blue", "green", "aqua", "red", "light purple", "yellow", "white", "orange", "pink", "light gray", "lime", "cyan", "purple", "brown", "magenta");
+
+    static String shortId(String id) { return id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id; }
+
+    /** Tab-complete values for one command argument type (`<player>`, `<itemtype>`, `<number>`, ...). */
+    static List<String> argCandidates(String rawType) {
+        String t = rawType == null ? "" : rawType.trim().toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        if (t.isEmpty()) return out;
+        if (t.startsWith("entitytype") || t.startsWith("minecraftentitytypes")) {
+            for (var e : BuiltInRegistries.ENTITY_TYPE) { var k = BuiltInRegistries.ENTITY_TYPE.getKey(e); if (k != null) out.add(shortId(k.toString())); }
+            return out;
+        }
+        if (t.contains("player") || t.contains("entity") || t.contains("audience") || t.contains("merchant") || t.contains("commandsender")) {
+            for (ServerPlayer p : Mc.online()) out.add(p.getGameProfile().name());
+            return out;
+        }
+        switch (t) {
+            case "gamemode", "gamemodes" -> { out.addAll(List.of("survival", "creative", "adventure", "spectator")); return out; }
+            case "world", "worlds" -> { if (Mc.server != null) for (ServerLevel l : Mc.server.getAllLevels()) out.add(Mc.worldName(l)); return out; }
+            case "boolean", "booleans" -> { out.addAll(List.of("true", "false")); return out; }
+            case "direction", "directions", "blockface" -> { out.addAll(List.of("north", "east", "south", "west", "up", "down")); return out; }
+            case "color", "colors" -> { out.addAll(COMMON_COLORS); return out; }
+            case "script", "scripts" -> { out.addAll(scriptFiles()); return out; }
+            default -> { }
+        }
+        if (t.startsWith("item")) { for (var it : BuiltInRegistries.ITEM) { var k = BuiltInRegistries.ITEM.getKey(it); if (k != null) out.add(shortId(k.toString())); } return out; }
+        if (t.startsWith("block")) { for (var b : BuiltInRegistries.BLOCK) { var k = BuiltInRegistries.BLOCK.getKey(b); if (k != null) out.add(shortId(k.toString())); } return out; }
+        if (t.startsWith("potion") || t.startsWith("status") || t.startsWith("skriptpotioneffect")) { for (var e : BuiltInRegistries.MOB_EFFECT) { var k = BuiltInRegistries.MOB_EFFECT.getKey(e); if (k != null) out.add(shortId(k.toString())); } return out; }
+        if (t.startsWith("sound")) { for (var s : BuiltInRegistries.SOUND_EVENT) { var k = BuiltInRegistries.SOUND_EVENT.getKey(s); if (k != null) out.add(shortId(k.toString())); } return out; }
+        if (t.startsWith("enchant")) {
+            try { if (Mc.server != null) for (var id : Mc.server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).listElementIds().toList()) out.add(shortId(id.toString())); }
+            catch (RuntimeException ignored) { }
+            return out;
+        }
+        if (t.startsWith("biome")) {
+            try { if (Mc.server != null) for (var id : Mc.server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).listElementIds().toList()) out.add(shortId(id.toString())); }
+            catch (RuntimeException ignored) { }
+            return out;
+        }
+        return out;
+    }
+
+    /** Tab completion for script command arguments: picks candidates from the type of the argument being typed. */
+    private static SuggestionProvider<CommandSourceStack> argSuggestions(String label) {
+        return (ctx, b) -> {
+            Bus.SkCommand cmd = Bus.command(label);
+            if (cmd == null || cmd.args.isEmpty()) return b.buildFuture();
+            String raw = b.getInput();
+            String text = raw;
+            // The builder input holds the whole command (sometimes with a leading '/'); drop the label to get the argument text.
+            int slash = raw.startsWith("/") ? 1 : 0;
+            if (raw.length() >= slash + label.length() && raw.regionMatches(true, slash, label, 0, label.length())
+                    && (raw.length() == slash + label.length() || Character.isWhitespace(raw.charAt(slash + label.length())))) {
+                text = raw.substring(slash + label.length());
+            }
+            final int base = raw.length() - text.length();
+            int completed = 0, startOfTok = -1, openQuoteAt = -1; char openQuote = 0;
+            for (int k = 0; k < text.length(); k++) {
+                char ch = text.charAt(k);
+                if (openQuote != 0) { if (ch == '\\') k++; else if (ch == openQuote) openQuote = 0; continue; }
+                if (ch == '"' || ch == '\'') { if (startOfTok < 0) startOfTok = k; openQuote = ch; openQuoteAt = k; continue; }
+                if (Character.isWhitespace(ch)) { if (startOfTok >= 0) { completed++; startOfTok = -1; } }
+                else if (startOfTok < 0) startOfTok = k;
+            }
+            int argIndex = completed, tokStart = text.length(); String prefix = "";
+            if (startOfTok >= 0) {
+                tokStart = startOfTok;
+                prefix = openQuote != 0 ? text.substring(Math.min(openQuoteAt + 1, text.length())) : text.substring(startOfTok);
+            }
+            if (argIndex >= cmd.args.size()) return b.buildFuture();
+            List<String> cands = argCandidates(cmd.args.get(argIndex).type);
+            if (cands.isEmpty()) return b.buildFuture();
+            var off = b.createOffset(base + tokStart);
+            String low = prefix.toLowerCase(Locale.ROOT);
+            String lead = openQuote != 0 ? String.valueOf(openQuote) : "";
+            int n = 0;
+            for (String s : cands) {
+                if (!s.toLowerCase(Locale.ROOT).startsWith(low)) continue;
+                off.suggest(lead + s);
+                if (++n >= 300) break;
+            }
+            return java.util.concurrent.CompletableFuture.completedFuture(off.build());
+        };
     }
     private static String resolveScriptName(String raw) {
         String f = raw.trim().replace('\\', '/');
         if (f.startsWith("/")) f = f.substring(1);
-        if (scriptFiles().contains(f)) return f;
-        if (!f.endsWith(".sk") && scriptFiles().contains(f + ".sk")) return f + ".sk";
+        List<String> files = scriptFiles();
+        if (files.contains(f)) return f;
+        if (!f.endsWith(".sk") && files.contains(f + ".sk")) return f + ".sk";
+        // Like Skript, a script in a subfolder can be named by its file name alone when that name is unique.
+        String want = f.endsWith(".sk") ? f : f + ".sk";
+        List<String> matches = new ArrayList<>();
+        for (String s : files) if (s.equals(want) || s.endsWith("/" + want)) matches.add(s);
+        if (matches.size() == 1) return matches.get(0);
         return f;
     }
     private static int info(CommandContext<CommandSourceStack> ctx, String script) {
@@ -411,24 +573,16 @@ public final class SkMod implements ModInitializer {
                     for (var e : Config.snapshot().entrySet()) say(ctx, "  " + e.getKey() + "=" + e.getValue());
                     return 1;
                 }))
-                .then(Commands.literal("reload").executes(ctx -> {
-                    List<String> errs = reload(ctx.getSource());
-                    if (errs.isEmpty()) say(ctx, "Scripts reloaded.");
-                    else {
-                        say(ctx, "There are " + errs.size() + " error(s) in loaded scripts:");
-                        for (String e : errs) say(ctx, "  " + e);
-                        say(ctx, "Total errors: " + errs.size());
-                    }
-                    return 1;
-                }).then(Commands.argument("file", StringArgumentType.greedyString()).suggests(ENABLED_FILES).executes(ctx -> {
+                .then(Commands.literal("reload").executes(ctx -> reloadAll(ctx.getSource())).then(Commands.argument("file", StringArgumentType.greedyString()).suggests(ENABLED_FILES).executes(ctx -> {
                     String f = resolveScriptName(file(ctx));
+                    if (f.equalsIgnoreCase("all") || f.equals("*")) return reloadAll(ctx.getSource());
                     if (isDisabled(f) || !scriptFiles().contains(f)) { say(ctx, "No enabled script '" + f + "'."); return 0; }
-                    return report(ctx, "Reloaded " + f, loadOne(f));
+                    return runOne(ctx.getSource(), "Reloading", f, () -> loadOne(f));
                 })))
                 .then(Commands.literal("load").then(Commands.argument("file", StringArgumentType.greedyString()).suggests(ENABLED_FILES).executes(ctx -> {
                     String f = resolveScriptName(file(ctx));
                     if (isDisabled(f) || !scriptFiles().contains(f)) { say(ctx, "No enabled script '" + f + "'."); return 0; }
-                    return report(ctx, "Loaded " + f, loadOne(f));
+                    return runOne(ctx.getSource(), "Loading", f, () -> loadOne(f));
                 })))
                 .then(Commands.literal("unload").then(Commands.argument("file", StringArgumentType.greedyString()).suggests(LOADED_FILES).executes(ctx -> {
                     String f = resolveScriptName(file(ctx));
@@ -452,7 +606,8 @@ public final class SkMod implements ModInitializer {
                     Path from = scriptsDir.resolve(disabledName(f)).normalize(), to = scriptsDir.resolve(f).normalize();
                     if (!from.startsWith(scriptsDir) || !to.startsWith(scriptsDir) || !Files.isRegularFile(from)) { say(ctx, "No disabled script '" + f + "'."); return 0; }
                     try { Files.move(from, to); } catch (IOException e) { say(ctx, "Couldn't rename: " + e.getMessage()); return 0; }
-                    return report(ctx, "Enabled " + f, loadOne(f));
+                    String enabled = f;
+                    return runOne(ctx.getSource(), "Enabling", enabled, () -> loadOne(enabled));
                 })))
                 .then(Commands.literal("addons").executes(ctx -> {
                     var ids = dev.skfabric.api.SkFabricAPI.addons();

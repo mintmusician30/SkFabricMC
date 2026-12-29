@@ -90,7 +90,7 @@ public final class McTypes {
             String v = t.toLowerCase(Locale.ROOT).replace('_', ' ').replace('-', ' ').trim();
             return switch (v) { case "ball", "small ball", "large ball", "creeper", "star", "burst" -> v; default -> null; };
         });
-        Types.resolver("statuseffect|potioneffect|effect", t -> Mc.holder(BuiltInRegistries.MOB_EFFECT, t));
+        Types.resolver("statuseffect|potioneffect|effect|potioneffecttype|statuseffecttype|effecttype", t -> Mc.holder(BuiltInRegistries.MOB_EFFECT, t));
         Types.resolver("enchantment", McTypes::enchantment);
         Types.resolver("particle", t -> { var p = Mc.val(BuiltInRegistries.PARTICLE_TYPE, t); return p instanceof SimpleParticleType s ? s : null; });
         Types.resolver("treetype", t -> t.toLowerCase(Locale.ROOT).replace(" tree", "").replace(' ', '_'));
@@ -179,9 +179,9 @@ public final class McTypes {
                 (o, v) -> { if (o instanceof LivingEntity l && v != null) l.setHealth((float) Math.max(0, Math.min(l.getMaxHealth(), Types.toNum(v)))); });
         Props.def("max health|maximum health", o -> o instanceof LivingEntity l ? (Object) (double) l.getMaxHealth() : null,
                 (o, v) -> { if (o instanceof LivingEntity l && v != null && l.getAttribute(Attributes.MAX_HEALTH) != null) l.getAttribute(Attributes.MAX_HEALTH).setBaseValue(Types.toNum(v)); });
-        Props.def("food level|food|hunger", o -> o instanceof ServerPlayer p ? (Object) (double) p.getFoodData().getFoodLevel() : null,
+        Props.defPriority("food level|food|hunger", o -> o instanceof ServerPlayer p ? (Object) (double) p.getFoodData().getFoodLevel() : null,
                 (o, v) -> { if (o instanceof ServerPlayer p && v != null) p.getFoodData().setFoodLevel((int) Math.max(0, Math.min(20, Types.toNum(v)))); });
-        Props.def("saturation", o -> o instanceof ServerPlayer p ? (Object) (double) p.getFoodData().getSaturationLevel() : null,
+        Props.defPriority("saturation", o -> o instanceof ServerPlayer p ? (Object) (double) p.getFoodData().getSaturationLevel() : null,
                 (o, v) -> { if (o instanceof ServerPlayer p && v != null) p.getFoodData().setSaturation((float) Types.toNum(v)); });
         Props.def("exhaustion", o -> o instanceof ServerPlayer p && Mc.tryInvoke(p.getFoodData(), "getExhaustionLevel") instanceof Float f ? (Object) (double) f : null,
                 (o, v) -> { if (o instanceof ServerPlayer p && v != null) Mc.setField(p.getFoodData(), net.minecraft.world.food.FoodData.class, "exhaustionLevel", (float) Types.toNum(v)); });
@@ -197,6 +197,7 @@ public final class McTypes {
                 (o, v) -> { if (o instanceof ServerPlayer p && v != null) { Mc.tryInvoke(p.getAbilities(), "setWalkingSpeed", Types.toNum(v)); p.onUpdateAbilities(); } });
 
         // locations
+        dev.skfabric.engine.PumpkinValueExpressions.locationConverter = o -> { Loc l = Mc.locOf(o); return l != null ? l : o; };
         Props.def("location|position", o -> o instanceof Entity e ? Mc.loc(e) : o instanceof Blk b ? Mc.locOf(b) : o instanceof Loc l ? l : null,
                 (o, v) -> { if (o instanceof Entity e && Mc.locOf(v) != null) McEffects.teleport(e, Mc.locOf(v)); });
         Props.def("x|x coordinate|x position", o -> { Loc l = Mc.locOf(o); return l == null ? null : (Object) l.x(); }, null);
@@ -243,4 +244,12 @@ public final class McTypes {
         Props.def(names, o -> o instanceof LivingEntity l ? l.getItemBySlot(slot) : null,
                 (o, v) -> { if (o instanceof LivingEntity l) l.setItemSlot(slot, v == null ? ItemStack.EMPTY : Mc.stackOf(v)); });
     }
+    /** Coerces a script value (ParticleOptions or a particle name string) to ParticleOptions. */
+    public static net.minecraft.core.particles.ParticleOptions particle(Object v) {
+        if (v instanceof net.minecraft.core.particles.ParticleOptions p) return p;
+        Object p = Mc.val(BuiltInRegistries.PARTICLE_TYPE, Types.str(v));
+        if (p instanceof net.minecraft.core.particles.ParticleOptions po) return po;
+        throw new SkriptException("Unknown particle: " + Types.str(v));
+    }
+
 }

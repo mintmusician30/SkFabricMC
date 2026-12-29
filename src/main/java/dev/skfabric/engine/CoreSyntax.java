@@ -54,7 +54,8 @@ public final class CoreSyntax {
             a[2].change(c, Expr.Mode.SET, out);
         });
         Syntax.effect("sort %objects%", (c, a) -> {
-            List<Object> l = a[0].all(c);
+            if (!a[0].changeable()) throw new SkriptException("Can only sort a variable or property");
+            List<Object> l = new ArrayList<>(a[0].all(c));
             l.sort((x, y) -> { Integer k = Types.compare(x, y); return k != null ? k : Types.str(x).compareToIgnoreCase(Types.str(y)); });
             change(a[0], c, Expr.Mode.SET, l);
         });
@@ -105,6 +106,7 @@ public final class CoreSyntax {
         Syntax.expr("%string% parsed as (number|integer|decimal)", a -> Expr.fn(c -> Types.resolve("number", s(a[0], c))));
         Syntax.expr("%string% parsed as boolean", a -> Expr.fn(c -> Types.resolve("boolean", s(a[0], c))));
         Syntax.expr("%string% parsed as timespan", a -> Expr.fn(c -> Types.resolve("timespan", s(a[0], c))));
+        Syntax.expr("%objects%.getTicks\\(\\)", a -> Expr.fn(c -> a[0].one(c) instanceof Types.Timespan t ? (Object) (double) t.ticks() : null));
         Syntax.expr("join %strings% with %string%", a -> Expr.fn(c -> { StringJoiner j = new StringJoiner(s(a[1], c)); for (Object o : a[0].all(c)) j.add(Types.str(o)); return j.toString(); }));
         Syntax.expr("split %string% at %string%", a -> c -> new ArrayList<>(Arrays.asList(s(a[0], c).split(Pattern.quote(s(a[1], c))))));
         Syntax.expr("(size|number) of %objects%", a -> Expr.fn(c -> {
@@ -353,7 +355,7 @@ public final class CoreSyntax {
         Syntax.cond("%objects% (<=|is at most|is less than or equal to) %objects%", (c, a) -> cmp(a, c, 2));
         Syntax.cond("%objects% (>|is greater than|is more than|is above) %objects%", (c, a) -> cmp(a, c, 3));
         Syntax.cond("%objects% (<|is less than|is smaller than|is below) %objects%", (c, a) -> cmp(a, c, 4));
-        Syntax.cond("%objects% (=|==|is|are) %objects%", (c, a) -> {
+        Syntax.cond("%objects% (=|==|is equal to|are equal to|is|are) %objects%", (c, a) -> {
             Object l = a[0].one(c);
             List<Object> rs = a[1].all(c);
             if (l == null) return rs.isEmpty();

@@ -182,14 +182,52 @@ public final class Parser {
         }
     }
 
+    private static final Pattern OPTION_TAG = Pattern.compile("\\{@([^{}]+)\\}");
+
     private static List<Node> subst(List<Node> ns, Map<String, String> o) {
         List<Node> out = new ArrayList<>();
-        for (Node n : ns) {
-            String t = n.text;
-            for (var e : o.entrySet()) t = t.replace("{@" + e.getKey() + "}", e.getValue());
-            out.add(new Node(n.line, t, subst(n.kids, o)));
-        }
+        for (Node n : ns) out.add(new Node(n.line, substText(n.text, o), subst(n.kids, o)));
         return out;
+    }
+
+    private static String substText(String t, Map<String, String> o) {
+        Matcher m = OPTION_TAG.matcher(t);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            String body = m.group(1);
+            String rep = null;
+            if (o.containsKey(body)) rep = o.get(body);
+            else {
+                String ex = body;
+                for (String k : o.keySet()) ex = ex.replaceAll("(?<![A-Za-z0-9_])" + Pattern.quote(k) + "(?![A-Za-z0-9_])", Matcher.quoteReplacement(o.get(k)));
+                rep = evalConst(ex);
+            }
+            if (rep != null && rep.contains("'") && !rep.startsWith("\"") && !insideQuotes(t, m.start())) rep = "\"" + rep + "\"";
+            m.appendReplacement(sb, Matcher.quoteReplacement(rep != null ? rep : m.group(0)));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static boolean insideQuotes(String t, int pos) {
+        boolean q = false;
+        for (int i = 0; i < pos && i < t.length(); i++) if (t.charAt(i) == '"' && (i == 0 || t.charAt(i - 1) != '\\')) q = !q;
+        return q;
+    }
+
+    /** Evaluates simple constant arithmetic (+ - * / parentheses) in an option reference, or returns null. */
+    private static String evalConst(String s) {
+        try {
+            double v = new Object() {
+                int i;
+                double parse() { double x = sum(); if (i != s.length()) throw new IllegalArgumentException(); return x; }
+                void ws() { while (i < s.length() && Character.isWhitespace(s.charAt(i))) i++; }
+                double sum() { double x = prod(); while (true) { ws(); if (i < s.length() && (s.charAt(i) == '+' || s.charAt(i) == '-')) { char op = s.charAt(i++); double y = prod(); x = op == '+' ? x + y : x - y; } else return x; } }
+                double prod() { double x = atom(); while (true) { ws(); if (i < s.length() && (s.charAt(i) == '*' || s.charAt(i) == '/')) { char op = s.charAt(i++); double y = atom(); x = op == '*' ? x * y : x / y; } else return x; } }
+                double atom() { ws(); if (i < s.length() && s.charAt(i) == '(') { i++; double x = sum(); ws(); if (i >= s.length() || s.charAt(i++) != ')') throw new IllegalArgumentException(); return x; } if (i < s.length() && (s.charAt(i) == '-' || s.charAt(i) == '+')) { char c = s.charAt(i++); double x = atom(); return c == '-' ? -x : x; } int st = i; while (i < s.length() && (Character.isDigit(s.charAt(i)) || s.charAt(i) == '.')) i++; if (st == i) throw new IllegalArgumentException(); return Double.parseDouble(s.substring(st, i)); }
+            }.parse();
+            return v == Math.rint(v) && Math.abs(v) < 1e15 ? Long.toString((long) v) : Double.toString(v);
+        } catch (RuntimeException e) { return null; }
     }
 
     private static String unquote(String s) { return s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"") ? s.substring(1, s.length() - 1) : s; }
@@ -269,9 +307,12 @@ public final class Parser {
         }
         for (Node k : n.kids) {
             String t = k.text, lt = t.toLowerCase(Locale.ROOT);
-            if (lt.equals("trigger:")) { c.body = block(k.kids); continue; }
+            if (lt.equals("trigger:")) {
+                if (k.kids.isEmpty()) throw new SkriptException("line " + k.line + ": Empty configuration section! You might want to indent one or more of the subsequent lines to make them belong to this section or remove the colon at the end of the line if you don't want this line to start a section.");
+                c.body = block(k.kids); continue;
+            }
             int i = t.indexOf(':');
-            if (i < 0) throw new SkriptException("line " + k.line + ": expected 'key: value'");
+            if (i < 0) throw new SkriptException("line " + k.line + ": '" + t + "' is not an entry (like 'name: value')");
             String key = t.substring(0, i).trim().toLowerCase(Locale.ROOT), val = unquote(t.substring(i + 1).trim());
             switch (key) {
                 case "permission" -> c.permission = val;
@@ -280,6 +321,8 @@ public final class Parser {
                 case "description" -> c.description = val;
                 case "executable by" -> c.executableBy = val.toLowerCase(Locale.ROOT);
                 case "cooldown" -> { Types.Timespan ts = Types.timespan(val); if (ts == null) throw new SkriptException("bad cooldown '" + val + "'"); c.cooldownTicks = ts.ticks(); }
+                case "cooldown message" -> c.cooldownMessage = val;
+                case "cooldown bypass" -> c.cooldownBypass = val;
                 case "aliases" -> { for (String a : val.split(",")) { a = a.trim(); if (a.startsWith("/")) a = a.substring(1); if (!a.isEmpty()) c.aliases.add(a.toLowerCase(Locale.ROOT)); } }
                 default -> throw new SkriptException("line " + k.line + ": unknown command option '" + key + "'");
             }
@@ -367,11 +410,16 @@ public final class Parser {
         if (starts(lt, "else") && section) throw new SkriptException("'else' without a matching 'if'");
         if (section && (starts(lt, "for each ") || starts(lt, "for ") || starts(lt, "loop "))) {
             Matcher fb = Pattern.compile("^(?:for each|for|loop)\\s+(?:key|index)\\s+(\\{[^}]+\\}|[A-Za-z_][\\w-]*)\\s*(?:,|\\s+and)\\s*(?:value\\s+)?(\\{[^}]+\\}|[A-Za-z_][\\w-]*)\\s+in\\s+(.+)$", Pattern.CASE_INSENSITIVE).matcher(body);
-            if (fb.matches()) { out.add(loopSection(fb.group(1), fb.group(2), fb.group(3), n)); return i; }
             Matcher fk = Pattern.compile("^(?:for each|for|loop)\\s+(?:key|index)\\s+(\\{[^}]+\\}|[A-Za-z_][\\w-]*)\\s+in\\s+(.+)$", Pattern.CASE_INSENSITIVE).matcher(body);
-            if (fk.matches()) { out.add(loopSection(fk.group(1), null, fk.group(2), n)); return i; }
             Matcher fv = Pattern.compile("^(?:for each|for|loop)\\s+(?:value\\s+)?(\\{[^}]+\\}|[A-Za-z_][\\w-]*)\\s+in\\s+(.+)$", Pattern.CASE_INSENSITIVE).matcher(body);
-            if (fv.matches()) { out.add(loopSection(null, fv.group(1), fv.group(2), n)); return i; }
+            try {
+                if (fb.matches()) { out.add(loopSection(fb.group(1), fb.group(2), fb.group(3), n)); return i; }
+                if (fk.matches()) { out.add(loopSection(fk.group(1), null, fk.group(2), n)); return i; }
+                if (fv.matches()) { out.add(loopSection(null, fv.group(1), fv.group(2), n)); return i; }
+            } catch (SkriptException e) {
+                // `loop blocks in radius 2 of player:` looks like `loop <var> in <expr>` but the left side is the loop source.
+                if (!String.valueOf(e.getMessage()).contains("loop variable must be a variable")) throw e;
+            }
         }
         if (starts(lt, "loop ") && section) {
             String src = body.substring(5).trim();
@@ -412,15 +460,31 @@ public final class Parser {
         String effectText = Config.syntaxCorrectionMode.equals("auto") ? Syntax.autoCorrect("effect", t) : t;
         List<Syntax.Hit<Syntax.Eff>> hits = Syntax.matchEffects(effectText);
         if (hits.isEmpty()) {
+            // Skript allows a bare condition as a statement: stop the trigger/event when it is false.
+            try {
+                Predicate<Ctx> bareCond = cond(t);
+                out.add((c, nx) -> { if (!bareCond.test(c)) { c.stopped = true; return; } nx.run(); });
+                return i;
+            } catch (SkriptException ignored) { /* not a condition either */ }
             String hint = Config.syntaxCorrectionMode.equals("off") ? "" : Syntax.suggestions("effect", t, 2).stream().findFirst().map(v -> "; closest pattern: '" + v + "'" ).orElse("");
             throw new SkriptException("Can't understand this effect: " + t + hint);
         }
         Expr[] a = null; Syntax.Eff eff = null; SkriptException firstErr = null;
         for (Syntax.Hit<Syntax.Eff> h : hits) {
-            try { a = args(h.pat(), h.groups()); eff = h.fn(); var tr = Syntax.trace; if (tr != null) tr.accept("F|" + h.pat().src); break; }
+            try { a = argsLenient(h.pat(), h.groups(), effectText); eff = h.fn(); var tr = Syntax.trace; if (tr != null) tr.accept("F|" + h.pat().src); break; }
             catch (SkriptException e) { if (firstErr == null) firstErr = e; }
         }
-        if (eff == null) throw firstErr;
+        { var tr = Syntax.trace; if (tr != null && eff != null) tr.accept("F|" + effectText); }
+        if (eff == null) {
+            // A spurious effect pattern can match a condition line (for example `message contains "a" or "b"`)
+            // and fail to parse its arguments. Before reporting that, read the line as a bare condition.
+            try {
+                Predicate<Ctx> bareCond = cond(t);
+                out.add((c, nx) -> { if (!bareCond.test(c)) { c.stopped = true; return; } nx.run(); });
+                return i;
+            } catch (SkriptException ignored) { /* not a condition either */ }
+            throw firstErr;
+        }
         final Expr[] fa = a; final Syntax.Eff feff = eff; final String matchedSource = effectText;
         out.add((c, nx) -> {
             try { feff.run(c, fa, matchedSource); }
@@ -521,7 +585,7 @@ public final class Parser {
     private Predicate<Ctx> direct(String s, String[] winner) {
         for (Syntax.Hit<Syntax.Cond> h : Syntax.matchConds(s)) {
             Expr[] a;
-            try { a = args(h.pat(), h.groups()); }
+            try { a = argsLenient(h.pat(), h.groups(), s); }
             catch (SkriptException e) { continue; }   // this reading didn't parse; try the next pattern
             Syntax.Cond f = h.fn();
             { var tr = Syntax.trace; if (tr != null) tr.accept("C|" + h.pat().src); }
@@ -538,6 +602,22 @@ public final class Parser {
         Expr[] a = new Expr[g.length];
         for (int i = 0; i < g.length; i++) if (g[i] != null) a[i] = expr(g[i], pat.types.get(i));
         return a;
+    }
+
+    /** Parses arguments; when the lazy placeholder split does not parse, retries the same line with greedy placeholders. */
+    private Expr[] argsLenient(Pat pat, String[] g, String source) {
+        try { return args(pat, g); }
+        catch (SkriptException first) {
+            // Greedy reading is only safe (and fast) on patterns with a few placeholders; on long
+            // patterns with many optional groups it backtracks exponentially.
+            if (source != null && pat.types.size() <= 4) {
+                String[] alt = pat.matchGreedy(source);
+                if (alt != null && !java.util.Arrays.equals(alt, g)) {
+                    try { return args(pat, alt); } catch (SkriptException ignored) { }
+                }
+            }
+            throw first;
+        }
     }
 
     public Expr expr(String s, String type) {
@@ -562,7 +642,9 @@ public final class Parser {
         // A bare literal that resolves to the requested type wins over broad expression patterns.
         // Example: `spawn cow at ...` must read `cow` as an entity type in the %entitytype% slot,
         // not as the catch-all "all cows" entity-list expression.
-        if (type != null && typedLiteralFirst(type) && Exprs.eventKey(s) == null) {
+        // Entity-type slots always read their text as a type, even when it is also an event value name:
+        // `on death of player` must filter by the player entity type, not by the event's `player`.
+        if (type != null && typedLiteralFirst(type) && (Exprs.eventKey(s) == null || isEntityTypeSlot(type))) {
             Object lit = literalValue(type, s);
             if (lit != null) return Expr.constant(lit);
         }
@@ -577,8 +659,8 @@ public final class Parser {
             String ps = h.pat().src.toLowerCase(Locale.ROOT);
             if (!(ps.contains("with") && (ps.endsWith("%objects%") || ps.endsWith("%strings%")))) continue;
             try {
-                Expr made = h.fn().make(args(h.pat(), h.groups()), s);
-                if (made != null) return made;
+                Expr made = h.fn().make(argsLenient(h.pat(), h.groups(), s), s);
+                if (made != null) { var tr = Syntax.trace; if (tr != null) tr.accept("W|" + h.pat().src + " <= " + s); return made; }
             } catch (SkriptException ignored) { /* try next */ }
         }
         List<String> parts = splitList(s);
@@ -587,7 +669,7 @@ public final class Parser {
             for (Syntax.Hit<Syntax.Fac> h : Syntax.matchExprs(s, false)) {
                 if (h.pat().types.size() < 2 || h.groups().length < 2 || h.groups()[0] == null || splitList(h.groups()[0]).size() < 2) continue;
                 try {
-                    Expr made = h.fn().make(args(h.pat(), h.groups()));
+                    Expr made = h.fn().make(argsLenient(h.pat(), h.groups(), s));
                     if (made != null) return made;
                 }
                 catch (SkriptException ignored) { /* fall back to plain list splitting */ }
@@ -665,15 +747,16 @@ public final class Parser {
             return new Exprs.Call(cm.group(1), as);
         }
         Expr first = prop(s, true);
-        if (first != null) { Expr alt = registered(s, false); return alt == null ? first : new Exprs.PropFirst(first, alt); }
+        if (first != null) { var tr = Syntax.trace; if (tr != null) tr.accept("P|priority prop <= " + s); Expr alt = registered(s, false); return alt == null ? first : new Exprs.PropFirst(first, alt); }
         r = registered(s, false);
         if (r != null) return r;
         Expr p = prop(s, false);
         if (p != null) return p;
         String key = Exprs.eventKey(s);
-        if (key != null) return new Exprs.Ev(key);
-        Object lit = literalValue(type, s);
-        if (lit != null) return Expr.constant(lit);
+        if (key != null) { var tr = Syntax.trace; if (tr != null) tr.accept("K|" + key + " <= " + s); return new Exprs.Ev(key); }
+        // Skript reads an unquoted single word in a text slot as text (for example option values used
+        // without quotes: `player has permission {@perm}` becomes `... permission some.node.name`).
+        if (type != null && isTextType(type) && s.matches("[A-Za-z0-9_.:/+-]+")) { var tr = Syntax.trace; if (tr != null) tr.accept("T|" + type + " <= " + s); return Expr.constant(s); }
         if (s.length() > 1 && s.charAt(0) == '-' && !Character.isWhitespace(s.charAt(1))) {
             Expr inner = tryExpr(s.substring(1).trim(), type);
             if (inner != null) return new Exprs.Arith('-', Expr.constant(0.0), inner);
@@ -686,7 +769,29 @@ public final class Parser {
             Predicate<Ctx> pc2 = tryCond(s.substring(1, s.length() - 1).trim());
             if (pc2 != null) return c -> List.of(pc2.test(c));
         }
-        return noSpaceArith(s, type);
+        // Operators without spaces (`{_a}/{_b}`, `2*3`, `x^2`) are tried before a catch-all text resolver, so a
+        // complex expression in a generic %objects% slot is read as math, not as one long text literal.
+        Expr ns = noSpaceArith(s, type);
+        if (ns != null) return ns;
+        Object lit = literalValue(type, s);
+        if (lit != null) return Expr.constant(lit);
+        return null;
+    }
+
+    private static boolean isEntityTypeSlot(String type) {
+        for (String t : type.split("/")) {
+            String n = Types.norm(t);
+            if (n.equals("entitytype") || n.equals("entitytypes") || n.equals("entitydata") || n.equals("entitydatas") || n.equals("minecraftentitytypes")) return true;
+        }
+        return false;
+    }
+
+    private static boolean isTextType(String type) {
+        for (String t : type.split("/")) {
+            String n = Types.norm(t);
+            if (n.equals("string") || n.equals("strings") || n.equals("text") || n.equals("texts")) return true;
+        }
+        return false;
     }
 
     private static boolean typedLiteralFirst(String type) {
@@ -706,11 +811,13 @@ public final class Parser {
     private static Object literalValue(String type, String s) {
         if (type == null) return null;
         Object lit = Types.resolve(type, s);
-        if (lit != null) return lit;
-        String low = s.toLowerCase(java.util.Locale.ROOT);
-        if (low.startsWith("a ")) return Types.resolve(type, s.substring(2).trim());
-        if (low.startsWith("an ")) return Types.resolve(type, s.substring(3).trim());
-        return null;
+        if (lit == null) {
+            String low = s.toLowerCase(java.util.Locale.ROOT);
+            if (low.startsWith("a ")) lit = Types.resolve(type, s.substring(2).trim());
+            else if (low.startsWith("an ")) lit = Types.resolve(type, s.substring(3).trim());
+        }
+        var tr = Syntax.trace; if (tr != null && lit != null) tr.accept("L|" + type + " <= " + s + " => " + lit.getClass().getSimpleName() + ":" + Types.str(lit));
+        return lit;
     }
 
     /** A value expression, or (for `return a > b`, `return x is set`) a condition evaluated to true/false. */
@@ -759,9 +866,9 @@ public final class Parser {
     private Expr registered(String s, boolean conj) {
         for (Syntax.Hit<Syntax.Fac> h : Syntax.matchExprs(s, conj)) {
             Expr[] a;
-            try { a = args(h.pat(), h.groups()); } catch (SkriptException e) { continue; }
+            try { a = argsLenient(h.pat(), h.groups(), s); } catch (SkriptException e) { continue; }
             Expr made = h.fn().make(a, s);
-            if (made != null) { var tr = Syntax.trace; if (tr != null) tr.accept("E|" + h.pat().src); return made; }
+            if (made != null) { var tr = Syntax.trace; if (tr != null) tr.accept("E|" + h.pat().src + " <= " + s); return made; }
         }
         return null;
     }

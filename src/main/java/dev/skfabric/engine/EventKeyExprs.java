@@ -49,9 +49,23 @@ public final class EventKeyExprs {
         };
     }
 
+    /** Join/quit message: text the join/quit hook sends instead of the vanilla message. */
+    private static Expr message(String what, String key) {
+        return new Expr() {
+            public List<Object> all(Ctx c) { Object v = c.get(key); return v == null ? List.of() : Types.list(v); }
+            public boolean changeable() { return true; }
+            public void change(Ctx c, Mode m, List<Object> v) {
+                if (c.get("player") == null) throw new SkriptException("There is no " + what + " in this event");
+                c.set(key, Types.join(v));
+            }
+        };
+    }
+
     public static void register() {
         Syntax.expr("[the] projectile force", a -> number("projectile force", 0, 1000, "projectile-force", "force"));
         Syntax.expr("[the] hatching number", a -> number("hatching number", 0, 4, "hatching-number"));
         Syntax.expr("[the] exploded blocks", a -> removableList("exploded blocks", "exploded-blocks"));
+        Syntax.expr("[the] join message", a -> message("join message", "join-message"));
+        Syntax.expr("[the] quit message", a -> message("quit message", "quit-message"));
     }
 }

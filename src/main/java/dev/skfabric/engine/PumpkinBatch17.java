@@ -14,7 +14,8 @@ public final class PumpkinBatch17 {
     @FunctionalInterface public interface Shifter { Object apply(Object location, double dx, double dy, double dz); }
 
     private static Object move(Ctx c, Expr n, Expr loc, double ux, double uy, double uz) {
-        double k = n == null ? 1 : Types.toNum(n.one(c));
+        Object nv = n == null ? null : n.one(c);
+        double k = nv == null ? 1 : Types.toNum(nv);
         Object base = loc.one(c);
         if (base == null) return null;
         Object r = shift.apply(base, ux * k, uy * k, uz * k);

@@ -2,6 +2,7 @@ package dev.skfabric.mc;
 
 import dev.skfabric.engine.*;
 import dev.skfabric.mc.Mc.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -22,7 +23,8 @@ public final class McExprs {
     public static final Map<Object, String> TITLES = Collections.synchronizedMap(new WeakHashMap<>());
 
     public static void register() {
-        expr("(all|online) players", a -> c -> new ArrayList<>(Mc.online()));
+        expr("(all|online|every) players", a -> c -> new ArrayList<>(Mc.online()));
+        expr("players", a -> c -> new ArrayList<>(Mc.online()));
         expr("players in %world%", a -> c -> { List<Object> r = new ArrayList<>(); for (Object w : a[0].all(c)) if (w instanceof ServerLevel l) r.addAll(l.players()); return r; });
         expr("all worlds", a -> c -> { List<Object> r = new ArrayList<>(); for (ServerLevel l : Mc.server.getAllLevels()) r.add(l); return r; });
         expr("entities in %world%", a -> c -> { List<Object> r = new ArrayList<>(); for (Object w : a[0].all(c)) if (w instanceof ServerLevel l) for (Entity e : l.getAllEntities()) r.add(e); return r; });
@@ -37,6 +39,16 @@ public final class McExprs {
             }
             return found;
         });
+        expr("[(all [[of] the]|the)] blocks in radius %number% [(of|around) %location%]", a -> Expr.fn(c -> {
+            Loc center = Mc.needLoc(a[1], c);
+            int r = (int) Math.max(0, Math.min(16, Mc.num(a[0], c, 0)));
+            List<Object> out = new ArrayList<>();
+            BlockPos origin = center.pos();
+            for (BlockPos p : BlockPos.betweenClosed(origin.offset(-r, -r, -r), origin.offset(r, r, r))) {
+                if (p.distSqr(origin) <= (double) r * r + 0.5) out.add(new Blk(center.level(), p.immutable()));
+            }
+            return out;
+        }));
         expr("max[imum] players", a -> Expr.fn(c -> (double) Mc.server.getMaxPlayers()));
         expr("server motd", a -> Expr.fn(c -> Mc.server.getMotd()));
         expr("(player|offline player) named %string%", a -> Expr.fn(c -> Mc.player(Mc.str(a[0], c))));
@@ -83,7 +95,11 @@ public final class McExprs {
             HitResult h = p.pick(5.0, 1.0f, false);
             return h instanceof BlockHitResult b && h.getType() == HitResult.Type.BLOCK ? new Blk(Mc.lvl(p), b.getBlockPos()) : null;
         }));
-        expr("distance between %location% and %location%", a -> Expr.fn(c -> Mc.needLoc(a[0], c).vec().distanceTo(Mc.needLoc(a[1], c).vec())));
+        expr("distance between %location% and %location%", a -> Expr.fn(c -> {
+            Loc x = Mc.locOf(a[0].one(c)), y = Mc.locOf(a[1].one(c));
+            if (x == null || y == null) throw new SkriptException("Expected a location");
+            return x.vec().distanceTo(y.vec());
+        }));
         expr("[a ]chest inventory with %number% rows[ named %string%]", a -> Expr.fn(c -> {
             SimpleContainer cont = new SimpleContainer(9 * (int) Math.max(1, Math.min(6, Mc.num(a[0], c, 3))));
             if (a[1] != null) TITLES.put(cont, Mc.str(a[1], c));

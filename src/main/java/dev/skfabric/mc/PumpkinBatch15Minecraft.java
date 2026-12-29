@@ -154,9 +154,11 @@ public final class PumpkinBatch15Minecraft {
     private static boolean preferred(Expr tools, Expr what, Ctx c, boolean want) {
         List<Object> ts = tools.all(c), ws = what.all(c); if (ts.isEmpty() || ws.isEmpty()) return false;
         for (Object t : ts) for (Object w : ws) {
-            Object state = w instanceof Mc.Blk b ? b.state() : w;
-            Object r = Mc.invoke(Mc.stackOf(t), "isCorrectToolForDrops", state);
-            if ((r instanceof Boolean ok && ok) != want) return false;
+            net.minecraft.world.level.block.state.BlockState state = w instanceof Mc.Blk b ? b.state() : w instanceof net.minecraft.world.level.block.state.BlockState bs ? bs
+                    : Mc.itemOf(w) instanceof net.minecraft.world.item.BlockItem bi ? bi.getBlock().defaultBlockState() : null;
+            ItemStack stack = Mc.stackOf(t);
+            boolean ok = state != null && stack != null && !stack.isEmpty() && stack.isCorrectToolForDrops(state);
+            if (ok != want) return false;
         }
         return true;
     }

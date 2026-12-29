@@ -11,6 +11,8 @@ import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -53,7 +55,7 @@ public final class McEvents {
         for (String[] e : plain) Syntax.event(e[0], e[1], null);
 
         Syntax.event("command", "command[ %string%]", a -> a[0] == null ? null :
-                c -> strip(Types.str(c.get("command"))).equalsIgnoreCase(strip(Mc.str(a[0], c))));
+                c -> normCommand(Mc.str(a[0], c)).equalsIgnoreCase(normCommand(Types.str(c.get("command")))));
         Syntax.event("break", "(break|mine)[ of %itemtype%]", a -> item(a[0], "block"));
         Syntax.alias("event", "(break|mine)[ of %itemtype%]", "break[ of %itemtype%]", false);
         Syntax.alias("event", "(break|mine)[ of %itemtype%]", "mine[ of %itemtype%]", false);
@@ -70,6 +72,11 @@ public final class McEvents {
     }
 
     private static String strip(String s) { return s.startsWith("/") ? s.substring(1) : s; }
+    private static String normCommand(String s) {
+        s = strip(s.trim());
+        if (s.length() >= 2 && ((s.charAt(0) == '"' && s.endsWith("\"")) || (s.charAt(0) == '\'' && s.endsWith("'")))) s = s.substring(1, s.length() - 1);
+        return strip(s.trim());
+    }
     private static Predicate<Ctx> item(Expr spec, String key) { return spec == null ? null : c -> Mc.itemMatches(c.get(key), spec.all(c)); }
     private static Predicate<Ctx> click(Expr spec) {
         if (spec == null) return null;
@@ -100,14 +107,30 @@ public final class McEvents {
             boolean first = Vars.GLOBAL.get(k) == null;
             Vars.GLOBAL.set(k, true);
             STATE.put(p.getUUID(), snapshot(p));
-            fire("join", c -> c.set("player", p).set("world", Mc.lvl(p)));
-            if (first) fire("first join", c -> c.set("player", p).set("world", Mc.lvl(p)));
+            Ctx jc = Bus.fire("join", c -> c.set("player", p).set("world", Mc.lvl(p)));
+            if (first) {
+                Ctx fc = Bus.fire("first join", c -> c.set("player", p).set("world", Mc.lvl(p)));
+                if (fc.get("join-message") != null) jc.ev.put("join-message", fc.get("join-message"));
+            }
+            String nm = p.getDisplayName().getString();
+            Component pend = PENDING_JOIN.remove(nm);
+            Object jm = jc.get("join-message");
+            Component out = jm != null ? Mc.text(Types.str(jm)) : pend;
+            if (out != null) deliverJoin(p, out);
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, server) -> {
             ServerPlayer p = h.getPlayer();
-            fire("quit", c -> c.set("player", p).set("world", Mc.lvl(p)));
+            Ctx qc = Bus.fire("quit", c -> c.set("player", p).set("world", Mc.lvl(p)));
             STATE.remove(p.getUUID());
             Mc.clearScriptPermissions(p);
+            String nm = p.getDisplayName().getString();
+            Object qm = qc.get("quit-message");
+            String qs = qm == null ? null : Types.str(qm);
+            Component pend = PENDING_QUIT.remove(nm);
+            if (qs != null) {
+                CUSTOM_QUIT.put(nm, qs);
+                if (pend != null) { CUSTOM_QUIT.remove(nm); broadcastRaw(Mc.text(qs)); }
+            } else if (pend != null) broadcastRaw(pend);
         });
 
         ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((msg, sender, params) -> {
@@ -232,6 +255,7 @@ public final class McEvents {
             return cancel;
         }
         if (!(pl instanceof ServerPlayer p)) return false;
+        if (SkriptGuiSyntax.handleClick(menu, slot, p)) { menu.sendAllDataToRemote(); return true; }
         ItemStack clicked = slot >= 0 && slot < menu.slots.size() ? menu.slots.get(slot).getItem() : ItemStack.EMPTY;
         if (slot == 0 && type == ContainerInput.PICKUP && McEffects.tryCustomCraft(menu, p)) return true;
         String action = type.name().toLowerCase(Locale.ROOT);
@@ -258,17 +282,71 @@ public final class McEvents {
         McEffects.GUI.remove(p.getUUID());
         McEffects.GUI_PAGE.remove(p.getUUID());
     }
+    // ------------------------------------------------------------------ join/quit messages
+    private static final Map<String, Component> PENDING_JOIN = new HashMap<>(), PENDING_QUIT = new HashMap<>();
+    private static final Map<String, String> CUSTOM_QUIT = new HashMap<>();
+
+    private static void broadcastRaw(Component msg) {
+        if (Mc.server == null) return;
+        for (ServerPlayer q : Mc.server.getPlayerList().getPlayers()) q.sendSystemMessage(msg);
+        Mc.server.sendSystemMessage(msg);
+    }
+
+    /** Sends a join message to everyone, including the joining player (not yet in the player list during the JOIN event). */
+    private static void deliverJoin(ServerPlayer joining, Component msg) {
+        if (Mc.server == null) return;
+        for (ServerPlayer q : Mc.server.getPlayerList().getPlayers()) if (q != joining) q.sendSystemMessage(msg);
+        joining.sendSystemMessage(msg);
+        Mc.server.sendSystemMessage(msg);
+    }
+
+    /** Suppresses vanilla join/quit broadcasts so the script event can replace them. */
+    public static boolean interceptSystemMessage(Component message) {
+        if (!(message.getContents() instanceof TranslatableContents tc)) return false;
+        String key = tc.getKey();
+        boolean join = key.equals("multiplayer.player.joined") || key.equals("multiplayer.player.joined.renamed");
+        boolean quit = key.equals("multiplayer.player.left");
+        if (!join && !quit) return false;
+        Object[] args = tc.getArgs();
+        String name = args.length == 0 ? "" : args[0] instanceof Component c ? c.getString() : String.valueOf(args[0]);
+        if (join) {
+            if (!Bus.has("join") && !Bus.has("first join")) return false;
+            PENDING_JOIN.put(name, message);
+            return true;
+        }
+        if (!Bus.has("quit")) return false;
+        String custom = CUSTOM_QUIT.remove(name);
+        if (custom != null) { broadcastRaw(Mc.text(custom)); return true; }
+        PENDING_QUIT.put(name, message);
+        return true;
+    }
+
     /** Returns true to cancel the command. */
     public static boolean onCommand(CommandSourceStack src, String cmd) {
-        if (!Bus.has("command")) return false;
-        String line = strip(cmd.trim());
+        String rawLine = strip(cmd.trim());
+        final String line = rawLine.startsWith("/") ? rawLine.substring(1) : rawLine;
         String[] parts = line.split("\\s+");
         List<Object> args = new ArrayList<>(Arrays.asList(parts).subList(Math.min(1, parts.length), parts.length));
         Entity ent = src.getEntity();
-        return cancelled("command", c -> {
-            c.set("command", parts[0].toLowerCase(Locale.ROOT)).set("arguments", args).set("message", "/" + line);
-            if (ent instanceof ServerPlayer p) c.set("player", p).set("sender", p).set("world", Mc.lvl(p)); else c.set("sender", Mc.CONSOLE);
-        });
+        if (Bus.has("command")) {
+            boolean cancel = cancelled("command", c -> {
+                c.set("command", parts[0].toLowerCase(Locale.ROOT)).set("arguments", args).set("message", "/" + line);
+                if (ent instanceof ServerPlayer p) c.set("player", p).set("sender", p).set("world", Mc.lvl(p)); else c.set("sender", Mc.CONSOLE);
+            });
+            if (cancel) return true;
+        }
+        String label = parts[0].toLowerCase(Locale.ROOT);
+        if (Bus.command(label) != null) {
+            String raw = line.length() > parts[0].length() ? line.substring(parts[0].length()).trim() : "";
+            SkMod.dispatchScriptCommand(src, label, raw);
+            return true;
+        }
+        // A matching `on command "/x"` trigger handles this command; hide vanilla's unknown-command reply.
+        // Only when no vanilla/registered command has this label, so an unfiltered `on command:` trigger
+        // never blocks real commands such as /sk, /gamemode or /list.
+        boolean known = Mc.server != null && Mc.server.getCommands().getDispatcher().getRoot().getChild(label) != null;
+        if (!known && Bus.has("command") && Bus.anyCommandTriggerMatches(label)) return true;
+        return false;
     }
 
     // ===================================================================== tick polling

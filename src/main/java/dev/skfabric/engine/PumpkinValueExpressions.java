@@ -15,6 +15,23 @@ import java.util.*;
  */
 public final class PumpkinValueExpressions {
     private PumpkinValueExpressions() {}
+    /** Installed by the Minecraft layer: coerces entities/blocks to their location for `location of %location%`. */
+    public static java.util.function.Function<Object, Object> locationConverter;
+    public static Object toLocation(Object o) { return locationConverter == null ? o : locationConverter.apply(o); }
+    public static boolean isWithin(Object value, Object x, Object y) {
+        Object p = toLocation(value), a = toLocation(x), b = toLocation(y);
+        if (p == null || a == null || b == null) return false;
+        try {
+            Object pl = p.getClass().getMethod("level").invoke(p);
+            Object al = a.getClass().getMethod("level").invoke(a);
+            Object bl = b.getClass().getMethod("level").invoke(b);
+            if (pl == null || pl != al || pl != bl) return false;
+            double px = ((Number) p.getClass().getMethod("x").invoke(p)).doubleValue(), py = ((Number) p.getClass().getMethod("y").invoke(p)).doubleValue(), pz = ((Number) p.getClass().getMethod("z").invoke(p)).doubleValue();
+            double ax = ((Number) a.getClass().getMethod("x").invoke(a)).doubleValue(), ay = ((Number) a.getClass().getMethod("y").invoke(a)).doubleValue(), az = ((Number) a.getClass().getMethod("z").invoke(a)).doubleValue();
+            double bx = ((Number) b.getClass().getMethod("x").invoke(b)).doubleValue(), by = ((Number) b.getClass().getMethod("y").invoke(b)).doubleValue(), bz = ((Number) b.getClass().getMethod("z").invoke(b)).doubleValue();
+            return px >= Math.min(ax, bx) && px <= Math.max(ax, bx) && py >= Math.min(ay, by) && py <= Math.max(ay, by) && pz >= Math.min(az, bz) && pz <= Math.max(az, bz);
+        } catch (ReflectiveOperationException | RuntimeException e) { return false; }
+    }
     private static String s(Expr e, Ctx c) { return Types.str(e.one(c)); }
     private static double n(Expr e, Ctx c) { return Types.toNum(e.one(c)); }
 
@@ -135,8 +152,9 @@ public final class PumpkinValueExpressions {
         });
 
         // Catalog record 239: a location's position is the location value itself.
-        Syntax.expr("(location|position) of %location%", a -> Expr.fn(c -> a[0].one(c)));
-        Syntax.expr("%location%'[s] (location|position)", a -> Expr.fn(c -> a[0].one(c)));
+        // Entities/blocks are coerced to their location by the converter the Minecraft layer installs.
+        Syntax.expr("(location|position) of %location%", a -> Expr.fn(c -> toLocation(a[0].one(c))));
+        Syntax.expr("%location%'[s] (location|position)", a -> Expr.fn(c -> toLocation(a[0].one(c))));
 
         // Catalog record 321: shuffled copy; source expression is never mutated.
 

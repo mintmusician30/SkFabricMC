@@ -126,7 +126,11 @@ public final class ExtraMathExpressions {
         Syntax.expr("current unix time in milliseconds", a -> Expr.fn(c -> (double)System.currentTimeMillis()));
         Syntax.expr("current unix time in seconds", a -> Expr.fn(c -> (double)(System.currentTimeMillis()/1000L)));
         Syntax.expr("current date in ISO format", a -> Expr.fn(c -> Instant.now().toString()));
-        Syntax.expr("current date formatted as %string%", a -> Expr.fn(c -> DateTimeFormatter.ofPattern(s(a[0],c)).withZone(ZoneOffset.UTC).format(Instant.now())));
+        Syntax.expr("current date formatted as %string%", a -> Expr.fn(c -> {
+            String f = s(a[0], c);
+            try { return DateTimeFormatter.ofPattern(f).withZone(ZoneOffset.UTC).format(Instant.now()); }
+            catch (IllegalArgumentException e) { throw new SkriptException("Invalid date format '" + f + "': " + e.getMessage()); }
+        }));
         Syntax.expr("date %string% parsed as ISO instant", a -> Expr.fn(c -> { try{return new Types.Date(Instant.parse(s(a[0],c)).toEpochMilli());}catch(Exception e){return null;} }));
         Syntax.expr("date %string% parsed as ISO local date", a -> Expr.fn(c -> { try{return new Types.Date(LocalDate.parse(s(a[0],c)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());}catch(Exception e){return null;} }));
         Syntax.expr("year of date %object%", a -> Expr.fn(c -> a[0].one(c) instanceof Types.Date d?(double)Instant.ofEpochMilli(d.millis()).atZone(ZoneOffset.UTC).getYear():null));
@@ -150,7 +154,7 @@ public final class ExtraMathExpressions {
         Syntax.expr("URI query of %string%", a -> Expr.fn(c -> { try{return URI.create(s(a[0],c)).getQuery();}catch(Exception e){return null;} }));
         Syntax.expr("random UUID string", a -> Expr.fn(c -> UUID.randomUUID().toString()));
         Syntax.expr("random boolean value", a -> Expr.fn(c -> java.util.concurrent.ThreadLocalRandom.current().nextBoolean()));
-        Syntax.expr("random decimal between %number% and %number%", a -> Expr.fn(c -> { double x=n(a[0],c),y=n(a[1],c); return java.util.concurrent.ThreadLocalRandom.current().nextDouble(Math.min(x,y),Math.max(x,y)); }));
+        Syntax.expr("random decimal between %number% and %number%", a -> Expr.fn(c -> { double x=n(a[0],c),y=n(a[1],c),lo=Math.min(x,y),hi=Math.max(x,y); return hi<=lo?lo:java.util.concurrent.ThreadLocalRandom.current().nextDouble(lo,hi); }));
         Syntax.expr("random choice from %objects%", a -> Expr.fn(c -> { List<Object> l=a[0].all(c); return l.isEmpty()?null:l.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(l.size())); }));
 
         count=Syntax.counts()[3]-before;
