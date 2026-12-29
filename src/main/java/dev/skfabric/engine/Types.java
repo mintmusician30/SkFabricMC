@@ -83,6 +83,8 @@ public final class Types {
     public static Object resolve(String types, String text) {
         for (String t : types.split("/")) {
             t = norm(t);
+            // Skript type names ignore spaces: `offline player` is the same type as `offlineplayer`.
+            if (!RESOLVERS.containsKey(t)) { String squeezed = t.replace(" ", ""); if (RESOLVERS.containsKey(squeezed)) t = squeezed; }
             if (t.equals("object")) {
                 // Prefer concrete Minecraft value types over type-specific or catch-all string resolvers.
                 // Without this a broad resolver such as treetype turns every bare word into an underscore string
@@ -197,7 +199,7 @@ public final class Types {
             "(\\d+(?:\\.\\d+)?)\\s*(ticks?|seconds?|secs?|minutes?|mins?|hours?|days?|t|s|m|h|d)\\b", Pattern.CASE_INSENSITIVE);
 
     public static Timespan timespan(String s) {
-        String t = s.replaceAll("(?i)\\band\\b|,", " ").trim();
+        String t = s.replaceAll("(?i)\\band\\b|,", " ").trim().replaceFirst("(?i)^an?\\s+", "1 ");
         if (t.isEmpty() || !Character.isDigit(t.charAt(0))) return null;
         Matcher m = TS.matcher(t);
         int pos = 0; double ticks = 0;

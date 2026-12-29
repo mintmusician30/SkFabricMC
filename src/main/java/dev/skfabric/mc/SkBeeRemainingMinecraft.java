@@ -133,21 +133,14 @@ public final class SkBeeRemainingMinecraft {
     }
 
     // --- tab list
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void sendListed(ServerPlayer viewer, ServerPlayer target, boolean listed) {
         try {
-            var entry = new ClientboundPlayerInfoUpdatePacket.Entry(target.getUUID(), target.getGameProfile(), listed, 0,
-                    target.gameMode.getGameModeForPlayer(), null, true, 0, null);
-            for (var ctor : ClientboundPlayerInfoUpdatePacket.class.getDeclaredConstructors()) {
-                Class<?>[] pt = ctor.getParameterTypes();
-                if (pt.length == 2 && pt[0] == EnumSet.class && pt[1] == List.class) {
-                    ctor.setAccessible(true);
-                    viewer.connection.send((ClientboundPlayerInfoUpdatePacket) ctor.newInstance(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED), List.of(entry)));
-                    return;
-                }
+            if (!listed) {
+                viewer.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket(List.of(target.getUUID())));
+                return;
             }
-            throw new SkriptException("This Minecraft version has no entry-based player info packet constructor");
-        } catch (ReflectiveOperationException ex) { throw new SkriptException("Could not send tab list update: " + ex); }
+            viewer.connection.send(new ClientboundPlayerInfoUpdatePacket(EnumSet.of(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER, ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED), (java.util.Collection<ServerPlayer>) List.of(target)));
+        } catch (RuntimeException ex) { throw new SkriptException("Could not send tab list update: " + ex); }
     }
     private static void setListed(Expr players, Expr viewers, Ctx c, boolean listed) {
         for (ServerPlayer v : Mc.players(viewers, c)) for (ServerPlayer t : Mc.players(players, c)) {
@@ -323,8 +316,9 @@ public final class SkBeeRemainingMinecraft {
             p.connection.send(new net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket(uuid, Mc.str(a[0], c), a[2] == null ? "" : Mc.str(a[2], c), false, Optional.empty()));
         });
         effect("remove resource pack[s] with (uuid|id)[s] %strings% from %players%", (c, a) -> {
-            for (ServerPlayer p : Mc.players(a[1], c)) for (Object o : a[0].all(c))
-                if (p.connection != null) p.connection.send(new net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket(Optional.of(UUID.fromString(Types.str(o)))));
+            List<UUID> ids = new ArrayList<>();
+            for (Object o : a[0].all(c)) { try { ids.add(UUID.fromString(Types.str(o))); } catch (IllegalArgumentException ex) { throw new SkriptException("Invalid resource pack UUID '" + Types.str(o) + "'"); } }
+            for (ServerPlayer p : Mc.players(a[1], c)) if (p.connection != null) for (UUID u : ids) p.connection.send(new net.minecraft.network.protocol.common.ClientboundResourcePackPopPacket(Optional.of(u)));
         });
         effect("store cookie %string% with key %namespacedkey/string% on %players%", (c, a) -> {
             Object k = a[1].one(c); Identifier id = k instanceof Identifier i ? i : Mc.id(Types.str(k));
@@ -430,7 +424,7 @@ public final class SkBeeRemainingMinecraft {
             double dx = 0, dy = 0, dz = 0;
             if (b[li + 1] != null && b[li + 1].one(c) instanceof Types.Vector v) { dx = v.x(); dy = v.y(); dz = v.z(); }
             double extra = Mc.num(b[li + 2], c, 0);
-            if (b[li + 4] != null) for (ServerPlayer pl : Mc.players(b[li + 4], c)) l.level().sendParticles(pl, pt, true, true, l.x(), l.y(), l.z(), count, dx, dy, dz, extra);
+            if (b[li + 3] != null) for (ServerPlayer pl : Mc.players(b[li + 3], c)) l.level().sendParticles(pl, pt, true, true, l.x(), l.y(), l.z(), count, dx, dy, dz, extra);
             else l.level().sendParticles(pt, l.x(), l.y(), l.z(), count, dx, dy, dz, extra);
         });
 

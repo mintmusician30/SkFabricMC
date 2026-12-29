@@ -91,6 +91,9 @@ public final class Mc {
     }
     public static String name(Entity e) { return e.getName().getString(); }
 
+    /** Skript rich text: legacy &-codes and <> tags (colour, decoration, hex, link, tooltip, insertion). */
+    public static Component rich(String s) { return SkriptTextExtraParity.parseMini(s); }
+
     /** Legacy &-codes to a styled Component. */
     public static Component text(String s) {
         MutableComponent out = Component.empty();
@@ -135,7 +138,7 @@ public final class Mc {
     public static List<ServerPlayer> players(Expr e, Ctx c) { return of(e, c, ServerPlayer.class); }
     public static List<Entity> entities(Expr e, Ctx c) { return of(e, c, Entity.class); }
     public static ServerPlayer eventPlayer(Ctx c) { return c.get("player") instanceof ServerPlayer p ? p : null; }
-    public static double num(Expr e, Ctx c, double def) { return e == null ? def : Types.toNum(e.one(c)); }
+    public static double num(Expr e, Ctx c, double def) { if (e == null) return def; Object v = e.one(c); return v == null ? def : Types.toNum(v); }
     public static String str(Expr e, Ctx c) { return e == null ? null : Types.str(e.one(c)); }
 
     /** Default recipients: the explicit expression, or the event player. */

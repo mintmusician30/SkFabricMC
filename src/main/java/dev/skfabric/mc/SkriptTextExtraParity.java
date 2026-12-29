@@ -46,13 +46,18 @@ public final class SkriptTextExtraParity {
     }
 
     private static Style apply(Style st, String name, List<String> a) {
-        switch (name.toLowerCase(Locale.ROOT)) {
+        String lname = name.toLowerCase(Locale.ROOT);
+        if (lname.equals("link")) { try { return a.size() > 1 ? st.withClickEvent(new ClickEvent.OpenUrl(java.net.URI.create(a.get(1)))) : st; } catch (IllegalArgumentException e) { return st; } }
+        if (lname.equals("cmd")) return a.size() > 1 ? st.withClickEvent(new ClickEvent.RunCommand(a.get(1))) : st;
+        if (lname.equals("sgt")) return a.size() > 1 ? st.withClickEvent(new ClickEvent.SuggestCommand(a.get(1))) : st;
+        if (lname.equals("tooltip")) return a.size() > 1 ? st.withHoverEvent(new HoverEvent.ShowText(parseMini(a.get(1)))) : st;
+        switch (lname) {
             case "bold", "b": return st.withBold(true);
             case "italic", "i", "em": return st.withItalic(true);
             case "underlined", "u": return st.withUnderlined(true);
             case "strikethrough", "st": return st.withStrikethrough(true);
             case "obfuscated", "obf": return st.withObfuscated(true);
-            case "color", "colour", "c": { TextColor t = a.size() > 1 ? TextColor.parseColor(a.get(1).toLowerCase(Locale.ROOT)).result().orElse(null) : null; return t == null ? st : st.withColor(t); }
+            case "color", "colour", "c": { TextColor t = a.size() > 1 ? colorOf(a.get(1)) : null; return t == null ? st : st.withColor(t); }
             case "click": {
                 if (a.size() < 3) return st; String v = a.get(2);
                 try {
@@ -69,14 +74,53 @@ public final class SkriptTextExtraParity {
             case "hover": return a.size() >= 3 && a.get(1).equalsIgnoreCase("show_text") ? st.withHoverEvent(new HoverEvent.ShowText(parseMini(a.get(2)))) : st;
             case "insertion": return a.size() > 1 ? st.withInsertion(a.get(1)) : st;
             default: {
-                TextColor t = TextColor.parseColor(name.toLowerCase(Locale.ROOT)).result().orElse(null);
+                TextColor t = colorOf(name);
                 return t == null ? null : st.withColor(t);
             }
         }
     }
 
+    private static TextColor colorOf(String raw) {
+        String n = raw.trim().toLowerCase(Locale.ROOT);
+        switch (n) {
+            case "light red": case "light_red": n = "red"; break;
+            case "light blue": case "light_blue": n = "aqua"; break;
+            case "light green": case "light_green": n = "green"; break;
+            case "grey": case "light gray": case "light_grey": case "light_gray": n = "gray"; break;
+            case "dark grey": case "dark_grey": n = "dark_gray"; break;
+            case "light purple": case "light_purple": n = "light_purple"; break;
+            case "dark purple": case "dark_purple": n = "dark_purple"; break;
+            default: n = n.replace(' ', '_');
+        }
+        return TextColor.parseColor(n).result().orElse(null);
+    }
+
+    /** Converts legacy & codes to MiniMessage tags so both styles work in one pass. */
+    private static String legacyToTags(String s) {
+        if (s.indexOf('&') < 0) return s;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '&' && i + 1 < s.length()) {
+                char c = Character.toLowerCase(s.charAt(i + 1));
+                String tag = switch (c) {
+                    case '0' -> "black"; case '1' -> "dark_blue"; case '2' -> "dark_green"; case '3' -> "dark_aqua";
+                    case '4' -> "dark_red"; case '5' -> "dark_purple"; case '6' -> "gold"; case '7' -> "gray";
+                    case '8' -> "dark_gray"; case '9' -> "blue"; case 'a' -> "green"; case 'b' -> "aqua";
+                    case 'c' -> "red"; case 'd' -> "light_purple"; case 'e' -> "yellow"; case 'f' -> "white";
+                    case 'l' -> "bold"; case 'o' -> "italic"; case 'n' -> "underlined"; case 'm' -> "strikethrough";
+                    case 'k' -> "obfuscated"; case 'r' -> "/reset"; default -> null;
+                };
+                if (tag != null) { b.append('<').append(tag).append('>'); i++; continue; }
+            }
+            b.append(ch);
+        }
+        return b.toString();
+    }
+
     /** Parses the common MiniMessage tags: colours, #hex, decorations, reset, br, click, hover, insertion. Unknown tags stay as text. */
     public static MutableComponent parseMini(String in) {
+        in = legacyToTags(in);
         MutableComponent out = Component.empty();
         List<Style> stack = new ArrayList<>(); stack.add(Style.EMPTY);
         List<String> names = new ArrayList<>(); names.add("");

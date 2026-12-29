@@ -206,7 +206,7 @@ public final class SkBeeExtra {
             Loc l = Mc.needLoc(a[2], c);
             int count = (int) Types.toNum(a[0].one(c));
             if (!Limits.allowParticles(count)) throw new SkriptException("Too many particles this tick (limit " + Limits.maxParticlesPerTick + ")");
-            net.minecraft.core.particles.ParticleOptions opt = (net.minecraft.core.particles.ParticleOptions) a[1].one(c);
+            net.minecraft.core.particles.ParticleOptions opt = McTypes.particle(a[1].one(c));
             for (ServerPlayer p : Mc.players(a[3], c))
                 l.level().sendParticles(p, opt, false, false, l.x(), l.y(), l.z(), count, num(a, 4, c), num(a, 5, c), num(a, 6, c), num(a, 7, c));
         });
@@ -214,7 +214,7 @@ public final class SkBeeExtra {
         Syntax.effect("show directional %particle% at %location% (toward|towards|in direction) %vector%[ with speed %-number%][ to %-players%]", (c, a) -> {
             Loc l = Mc.needLoc(a[1], c);
             Types.Vector d = (Types.Vector) a[2].one(c);
-            net.minecraft.core.particles.ParticleOptions opt = (net.minecraft.core.particles.ParticleOptions) a[0].one(c);
+            net.minecraft.core.particles.ParticleOptions opt = McTypes.particle(a[0].one(c));
             double speed = a.length > 3 && a[3] != null ? Types.toNum(a[3].one(c)) : 1d;
             if (a.length > 4 && a[4] != null) { for (ServerPlayer p : Mc.players(a[4], c)) l.level().sendParticles(p, opt, false, false, l.x(), l.y(), l.z(), 0, d.x(), d.y(), d.z(), speed); }
             else l.level().sendParticles(opt, l.x(), l.y(), l.z(), 0, d.x(), d.y(), d.z(), speed);

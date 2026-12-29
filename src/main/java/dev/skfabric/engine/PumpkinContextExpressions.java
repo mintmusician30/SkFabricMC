@@ -99,7 +99,7 @@ public final class PumpkinContextExpressions {
         new Entry(280, "%players%'[s] IP[s][( |-)address[es]]"),
         new Entry(280, "IP[( |-)address]"),
         new Entry(281, "[the] shooter [of %projectile%]"),
-        new Entry(283, "[the] vector (from|between) %location% (to|and) %location%"),
+
         new Entry(244, "[the] [piglin] barter[ing] input"),
         new Entry(288, "[the] (attacker|damager)"),
         new Entry(290, "[the] world [of %locations/entities/chunk%]"),
@@ -107,6 +107,7 @@ public final class PumpkinContextExpressions {
         new Entry(291, "[the] (spawned|dropped|) [e]xp[erience] [orb[s]]"),
         new Entry(292, "[the] vector (of|from|to) %location%"),
         new Entry(292, "%location%'s vector"),
+        new Entry(283, "[the] vector (from|between) %location% (to|and) %location%"),
         new Entry(293, "[the] [explosion['s]] block (yield|amount)"),
         new Entry(293, "[the] percentage of blocks dropped"),
         new Entry(296, "[the] (current|open|top) inventory [of %players%]"),
@@ -381,8 +382,8 @@ public final class PumpkinContextExpressions {
             case 280 -> Expr.fn(c -> first(c, "ip-address", "ip"));
             case 281 -> Expr.fn(c -> first(c, "shooter"));
             case 288 -> Expr.fn(c -> first(c, "attacker", "damager"));
-            case 283 -> Expr.fn(c -> vectorBetween(a[0].one(c), a[1].one(c)));
-            case 292 -> Expr.fn(c -> vector(a[0].one(c)));
+            case 283 -> Expr.fn(c -> { Object first = a[0] == null ? null : a[0].one(c); Object second = a.length > 1 && a[1] != null ? a[1].one(c) : null; return first == null || second == null ? null : vectorBetween(first, second); });
+            case 292 -> Expr.fn(c -> { Object v = a[0].one(c); if (v == null) return null; try { return vector(v); } catch (SkriptException e) { return null; } });
             case 287 -> Expr.fn(c -> { List<Object> out = new ArrayList<>(); for (Object item : a[0].all(c)) { Map<String,Object> m = new LinkedHashMap<>(); m.put("item", item); m.put("unbreakable", !pattern.startsWith("[:un]")); out.add(m); } return out; });
             case 290 -> Expr.fn(c -> first(c, "world", "level"));
             case 291 -> Expr.fn(c -> first(c, "xp-orb", "experience-orb"));
@@ -579,6 +580,8 @@ public final class PumpkinContextExpressions {
         if(o instanceof List<?> l&&l.size()>=3)return new Types.Vector(Types.toNum(l.get(0)),Types.toNum(l.get(1)),Types.toNum(l.get(2)));
         if(o instanceof double[] a&&a.length>=3)return new Types.Vector(a[0],a[1],a[2]);
         if(o!=null) try { var c=o.getClass(); return new Types.Vector(((Number)c.getMethod("x").invoke(o)).doubleValue(),((Number)c.getMethod("y").invoke(o)).doubleValue(),((Number)c.getMethod("z").invoke(o)).doubleValue()); } catch(Exception ignored) {}
+        // Minecraft entities use getX()/getY()/getZ(); `distance between player and loop-player` passes entities.
+        if(o!=null) try { var c=o.getClass(); return new Types.Vector(((Number)c.getMethod("getX").invoke(o)).doubleValue(),((Number)c.getMethod("getY").invoke(o)).doubleValue(),((Number)c.getMethod("getZ").invoke(o)).doubleValue()); } catch(Exception ignored) {}
         throw new SkriptException("Expected a vector or location");
     }
 }

@@ -51,8 +51,17 @@ public final class McEffects {
     static final Map<UUID, String> GUI = new HashMap<>();
     /** One-based page index for the currently open script GUI. */
     static final Map<UUID, Integer> GUI_PAGE = new HashMap<>();
+    /** Opens the vanilla crafting table menu (for `open crafting table to player`). */
+    private static void openCrafting(List<ServerPlayer> players) {
+        for (ServerPlayer p : players) {
+            p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new net.minecraft.world.inventory.CraftingMenu(id, inv, net.minecraft.world.inventory.ContainerLevelAccess.NULL), Component.translatable("container.crafting")));
+        }
+    }
+
     /** Titles of opened chest menus, so `name of event-inventory` can read them back. */
     static final Map<AbstractContainerMenu, String> MENU_TITLES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** Script GUIs (skript-gui style) by open menu, for slot click handlers. */
+    static final Map<AbstractContainerMenu, SkriptGuiSyntax.Gui> MENU_GUIS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     /** Named potion presets composed from a vanilla status effect; not a new registry entry. */
     public record PotionPreset(Holder<MobEffect> effect, int durationTicks, int amplifier) {}
     static final Map<String, PotionPreset> POTION_PRESETS = new HashMap<>();
@@ -70,6 +79,12 @@ public final class McEffects {
         if (passenger == null || vehicle == null || passenger == vehicle || passenger.isPassenger()) return;
         for (Entity v = vehicle; v != null; v = v.getVehicle()) if (v == passenger) return;
         try { passenger.startRiding(vehicle); } catch (RuntimeException ignored) { }
+    }
+
+    private static void sendRich(Ctx c, Expr[] a) {
+        net.minecraft.network.chat.MutableComponent t = Component.empty();
+        for (Object o : a[0].all(c)) t.append(o instanceof Component comp ? comp : Mc.rich(Types.str(o)));
+        for (Object o : Mc.targets(a[1], c)) Mc.send(o, t);
     }
 
     public static void register() {
@@ -160,10 +175,8 @@ public final class McEffects {
             else for (ServerPlayer p : w.players()) p.sendSystemMessage(t);
             Mc.server.sendSystemMessage(t);
         });
-        effect("send %strings%[ to %objects%]", (c, a) -> {
-            Component t = SkriptTextComponentParity.compose(a[0].all(c));
-            for (Object o : Mc.targets(a[1], c)) Mc.send(o, t);
-        });
+        effect("send formatted %strings%[ to %objects%]", (c, a) -> sendRich(c, a));
+        effect("send %strings%[ to %objects%]", (c, a) -> sendRich(c, a));
         effect("kick %players%[ due to %string%]", (c, a) -> {
             Component r = Mc.text(a[1] == null ? "Kicked" : Mc.str(a[1], c));
             for (ServerPlayer p : Mc.players(a[0], c)) p.connection.disconnect(r);
@@ -180,11 +193,30 @@ public final class McEffects {
         effect("unban %strings%", (c, a) -> { for (Object o : a[0].all(c)) { Mc.runCommand(Mc.CONSOLE, "pardon " + Types.str(o)); Vars.GLOBAL.set("__tempban::" + Types.str(o), null); } });
 
         // =============================================================== inventory & items
+        effect("give %number% %itemstack% to %objects%", (c, a) -> {
+            int n = (int) Math.max(1, Types.toNum(a[0].one(c)));
+            for (Object tgt : Mc.targets(a[2], c)) for (Object it : a[1].all(c)) {
+                ItemStack st = Mc.stackOf(it).copy();
+                if (st.isEmpty()) continue;
+                st.setCount(Math.min(st.getMaxStackSize(), n));
+                give(tgt, st);
+            }
+        });
         effect("give %itemstacks% to %objects%", (c, a) -> {
             for (Object tgt : Mc.targets(a[1], c)) for (Object it : a[0].all(c)) give(tgt, Mc.stackOf(it));
         });
         // Fabric.SK 0.2.5 compatibility forms. These are aliases backed by SkFabric's
         // existing ItemStack/property and inventory implementations, not a second runtime.
+        effect("give %objects% %itemstack% named %string%", (c, a) -> {
+            for (Object tgt : Mc.targets(a[0], c)) for (Object it : a[1].all(c)) {
+                ItemStack stack = Mc.stackOf(it).copy();
+                if (!stack.isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Mc.rich(Mc.str(a[2], c)));
+                give(tgt, stack);
+            }
+        });
+        effect("give %objects% %itemstacks%", (c, a) -> {
+            for (Object tgt : Mc.targets(a[0], c)) for (Object it : a[1].all(c)) give(tgt, Mc.stackOf(it));
+        });
         effect("give player %itemstack%", (c, a) -> {
             if (!(c.get("player") instanceof ServerPlayer player)) throw new SkriptException("'give player' requires a player context");
             give(player, Mc.stackOf(a[0].one(c)));
@@ -248,6 +280,10 @@ public final class McEffects {
             Holder<Enchantment> e = (Holder<Enchantment>) a[1].one(c);
             for (Object o : a[0].all(c)) if (o instanceof ItemStack s) s.enchant(e, (int) Mc.num(a[2], c, 1));
         });
+        effect("enchant %itemstack% with %enchantment% %number%", (c, a) -> {
+            Holder<Enchantment> e = (Holder<Enchantment>) a[1].one(c);
+            for (Object o : a[0].all(c)) if (o instanceof ItemStack s) s.enchant(e, (int) Mc.num(a[2], c, 1));
+        });
         effect("disenchant %itemstack%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ItemStack s) EnchantmentHelper.setEnchantments(s, ItemEnchantments.EMPTY); });
         effect("repair %itemstack%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ItemStack s) s.setDamageValue(0); });
         effect("open ender chest of %player% to %player%", (c, a) -> {
@@ -267,8 +303,11 @@ public final class McEffects {
         });
         effect("reset GUI page of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) GUI_PAGE.remove(p.getUUID()); });
         effect("update inventory of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) p.containerMenu.sendAllDataToRemote(); });
+        effect("open crafting table to %players%", (c, a) -> openCrafting(Mc.players(a[0], c)));
         effect("open %inventory% to %players%", (c, a) -> {
             Object inv = a[0].one(c);
+            if (inv instanceof SkriptGuiSyntax.Gui gui) { SkriptGuiSyntax.open(gui, Mc.players(a[1], c)); return; }
+            if (inv instanceof ItemStack st && st.is(Items.CRAFTING_TABLE)) { openCrafting(Mc.players(a[1], c)); return; }
             Container cont = inv instanceof Container x ? x : inv instanceof ServerPlayer o ? o.getInventory() : null;
             if (cont == null) throw new SkriptException("Expected an inventory");
             for (ServerPlayer p : Mc.players(a[1], c)) openChest(p, cont, Math.max(1, Math.min(6, cont.getContainerSize() / 9)), Component.literal("Inventory"));
@@ -441,7 +480,10 @@ public final class McEffects {
         effect("set time[ in %world%] to %time%", (c, a) -> {
             Object t = a[1].one(c);
             long ticks = t instanceof Types.Timespan ts ? ts.ticks() : (long) Types.toNum(t);
-            Mc.invoke(world(a[0], c), "setDayTime", ticks);
+            ServerLevel lv = world(a[0], c);
+            var clock = lv.dimensionType().defaultClock().orElseThrow(() -> new SkriptException("That world has no clock"));
+            if (Mc.server == null) throw new SkriptException("No server");
+            Mc.server.clockManager().setTotalTicks(clock, ticks);
         });
         effect("save %worlds%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ServerLevel w) w.save(null, true, false); });
 
@@ -473,7 +515,7 @@ public final class McEffects {
         effect("spawn %number% of %particle% at %location%[ offset by %number%, %number%, %number%][ with extra %number%]", (c, a) -> {
             Loc l = Mc.needLoc(a[2], c);
             if (!Limits.allowParticles((long) Mc.num(a[0], c, 1))) throw new SkriptException("Too many particles this tick (limit " + Limits.maxParticlesPerTick + ")");
-            l.level().sendParticles((ParticleOptions) a[1].one(c), l.x(), l.y(), l.z(), (int) Mc.num(a[0], c, 1),
+            l.level().sendParticles(McTypes.particle(a[1].one(c)), l.x(), l.y(), l.z(), (int) Mc.num(a[0], c, 1),
                     Mc.num(a[3], c, 0), Mc.num(a[4], c, 0), Mc.num(a[5], c, 0), Mc.num(a[6], c, 0));
         });
         effect("launch firework at %location%[ with color %color%][ with power %number%]", (c, a) -> {
@@ -533,7 +575,8 @@ public final class McEffects {
 
     static void weather(ServerLevel w, boolean rain, boolean thunder) {
         int dur = 6000;
-        Mc.invoke(w, "setWeatherParameters", rain ? 0 : dur, rain ? dur : 0, rain, thunder);
+        if (Mc.server == null) throw new SkriptException("No server");
+        Mc.server.setWeatherParameters(rain ? 0 : dur, rain ? dur : 0, rain, thunder);
     }
 
     static BlockState blockState(Object o) {

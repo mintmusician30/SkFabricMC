@@ -92,7 +92,9 @@ public final class PumpkinBatch9Minecraft {
         expr("[the] [(real|default)] max[imum] player[s] [count|amount|number|size]", a -> Expr.fn(c -> Mc.server == null ? null : (Object) (double) Mc.server.getMaxPlayers()));
         expr("[the] [online] player (count|amount|number)", a -> Expr.fn(c -> Mc.server == null ? null : (Object) (double) Mc.server.getPlayerCount()));
         expr("%number% of %itemstacks%", a -> c -> {
-            List<Object> out = new ArrayList<>(); int n = (int) Types.toNum(a[0].one(c));
+            Object nv = a[0].one(c);
+            if (!(nv instanceof Number)) return List.of();
+            List<Object> out = new ArrayList<>(); int n = (int) Types.toNum(nv);
             for (Object o : a[1].all(c)) { ItemStack st = Mc.stackOf(o).copy(); if (st.isEmpty()) continue; st.setCount(Math.max(1, Math.min(st.getMaxStackSize() * 64, n))); out.add(st); }
             return out; });
         expr("[a[n]] (plain|unmodified) %itemtype%", a -> Expr.fn(c -> { ItemStack st = Mc.stackOf(a[0].one(c)); return st.isEmpty() ? null : new ItemStack(st.getItem(), st.getCount()); }));
@@ -115,7 +117,18 @@ public final class PumpkinBatch9Minecraft {
             if (inv instanceof net.minecraft.world.Container ct) for (Object n : a[0].all(c)) { int i = (int) Types.toNum(n); if (i >= 0 && i < ct.getContainerSize()) out.add(ct.getItem(i)); }
             return out; });
         expr("[the] (nearest|closest) player [[relative] to %location%]", a -> Expr.fn(c -> {
-            Loc l = Mc.needLoc(a[0], c); ServerPlayer best = null; double bd = Double.MAX_VALUE;
+            Loc l;
+            if (a[0] != null) l = Mc.needLoc(a[0], c);
+            else {
+                Object base = c.get("location"); if (base == null) base = c.get("player"); if (base == null) base = c.get("entity");
+                if (base == null) {
+                    ServerPlayer self = Mc.eventPlayer(c);
+                    l = self == null ? null : Mc.loc(self);
+                } else l = Mc.locOf(base);
+            }
+            if (l == null) { var online = Mc.online(); if (!online.isEmpty()) l = Mc.loc(online.get(0)); }
+            if (l == null) throw new SkriptException("No location to measure the nearest player from");
+            ServerPlayer best = null; double bd = Double.MAX_VALUE;
             for (ServerPlayer p : Mc.online()) { if (p.level() != l.level()) continue; double d = p.distanceToSqr(l.vec()); if (d < bd) { bd = d; best = p; } }
             return best; }));
     }

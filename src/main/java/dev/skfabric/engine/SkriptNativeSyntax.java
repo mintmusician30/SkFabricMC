@@ -197,6 +197,7 @@ public final class SkriptNativeSyntax {
         Syntax.effect("throw %string%", (c, a) -> { throw new SkriptException(s(a[0], c)); });
 
         // ---- conditions
+        Syntax.cond("%entity% is within %location% and %location%", (c, a) -> PumpkinValueExpressions.isWithin(a[0].one(c), a[1].one(c), a[2].one(c)));
         Syntax.cond("%number% is within %number% and %number%", (c, a) -> { double v = n(a[0], c), x = n(a[1], c), y = n(a[2], c); return v >= Math.min(x, y) && v <= Math.max(x, y); });
         Syntax.cond("%objects% equals %objects%", (c, a) -> {
             List<Object> l = a[0].all(c), r = a[1].all(c);

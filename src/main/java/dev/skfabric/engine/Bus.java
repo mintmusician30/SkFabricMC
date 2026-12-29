@@ -21,6 +21,7 @@ public final class Bus {
         public List<String> aliases = new ArrayList<>();
         public List<ArgSpec> args = new ArrayList<>();
         public long cooldownTicks;
+        public String cooldownMessage, cooldownBypass;
         public Block body;
     }
 
@@ -98,6 +99,15 @@ public final class Bus {
     public static void add(Trigger t) { T.computeIfAbsent(t.event, k -> new ArrayList<>()).add(t); }
     public static void addTimer(Timer t) { TIMERS.add(t); }
     public static boolean has(String ev) { List<Trigger> l = T.get(ev); return l != null && !l.isEmpty(); }
+    /** True when a trigger for the bare command label has a matching filter (used to hide the unknown-command reply). */
+    public static boolean anyCommandTriggerMatches(String command) {
+        List<Trigger> l = T.get("command"); if (l == null) return false;
+        Ctx c = new Ctx(); c.set("command", command.toLowerCase(Locale.ROOT));
+        for (Trigger t : l) {
+            try { if (t.filter == null || t.filter.test(c)) return true; } catch (RuntimeException ignored) { }
+        }
+        return false;
+    }
     public static int triggerCount() { int n = 0; for (var l : T.values()) n += l.size(); return n + TIMERS.size(); }
 
     public static Ctx fire(String ev, Consumer<Ctx> fill) { return fire(ev, null, fill); }
@@ -182,9 +192,10 @@ public final class Bus {
         if (tokens == null) return null;
         List<Object> out = new ArrayList<>();
         int ti = 0;
-        for (ArgSpec a : cmd.args) {
+        for (int ai = 0; ai < cmd.args.size(); ai++) {
+            ArgSpec a = cmd.args.get(ai);
             String type = a.type.toLowerCase(Locale.ROOT);
-            boolean rest = type.equals("text") || type.equals("string");
+            boolean rest = (type.equals("text") || type.equals("string")) && ai == cmd.args.size() - 1;
             if (ti >= tokens.size()) {
                 if (a.def != null) { Object d = Types.resolve(type, a.def); out.add(d != null ? d : a.def); continue; }
                 if (a.optional) { out.add(null); continue; }
@@ -199,7 +210,7 @@ public final class Bus {
                          (tail.charAt(0) == '\'' && tail.charAt(tail.length() - 1) == '\''))) word = tokens.get(ti).value();
                 else word = tail;
             } else word = tokens.get(ti).value();
-            Object value = rest ? word : Types.resolve(type, word);
+            Object value = isText(a) ? word : Types.resolve(type, word);
             if (value == null) return null;
             ti = rest ? tokens.size() : ti + 1;
             out.add(value);

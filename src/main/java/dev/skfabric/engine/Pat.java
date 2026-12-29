@@ -6,10 +6,13 @@ import java.util.regex.*;
 /** Compiles Skript-style patterns: %type%, [optional], (a|b), \x escapes. Quote/brace aware. */
 public final class Pat {
     // one capture group; consumes quoted strings and {vars} atomically so "go to town" never splits on " to "
-    private static final String CAP = "((?:\"(?:[^\"]|\"\")*\"|\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^\"{}])+?)";
+    private static final String CAP_LAZY = "((?:\"(?:[^\"]|\"\")*\"|\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^\"{}])+?)";
+    // Same capture, greedy. Used as a second reading when the lazy split leaves a placeholder holding a
+    // fragment (for example `%blocks%` reading "b" and a trailing `%-direction%` taking "lock ...").
+    private static final String CAP_GREEDY = "((?:\"(?:[^\"]|\"\")*\"|\\{(?:[^{}]|\\{[^{}]*\\})*\\}|[^\"{}])+)";
     public final String src;
     public final List<String> types = new ArrayList<>();
-    public final Pattern re;
+    public final Pattern re, reGreedy;
     public final boolean conj;
 
     public Pat(String p) { this(p, p); }
@@ -36,7 +39,7 @@ public final class Pat {
             switch (ch) {
                 case '\u0002' -> { tagStart = -1; sb.append("(?:(?:\\s+(?:"); }
                 case '\u0003' -> { tagStart = -1; sb.append(")))?") ; }
-                case '%' -> { tagStart = -1; int j = p.indexOf('%', i + 1); if (j < 0) throw new IllegalArgumentException("Unmatched % in syntax pattern: " + display); types.add(p.substring(i + 1, j)); sb.append(CAP); i = j; }
+                case '%' -> { tagStart = -1; int j = p.indexOf('%', i + 1); if (j < 0) throw new IllegalArgumentException("Unmatched % in syntax pattern: " + display); types.add(p.substring(i + 1, j)); sb.append('\u0001'); i = j; }
                 case '[' -> { tagStart = -1; optStarts.push(i); sb.append("(?:"); }
                 case '(' -> { tagStart = -1; sb.append("(?:"); }
                 case ']' -> {
@@ -61,12 +64,23 @@ public final class Pat {
                 default -> { if (tagStart < 0) tagStart = sb.length(); sb.append(Pattern.quote(String.valueOf(ch))); }
             }
         }
-        re = Pattern.compile(sb.append('$').toString(), Pattern.CASE_INSENSITIVE);
+        String regex = sb.append('$').toString();
+        re = Pattern.compile(regex.replace("\u0001", CAP_LAZY), Pattern.CASE_INSENSITIVE);
+        reGreedy = Pattern.compile(regex.replace("\u0001", CAP_GREEDY), Pattern.CASE_INSENSITIVE);
         conj = matchPattern.contains(" and ") || matchPattern.contains(" or ") || matchPattern.contains(",");
     }
 
     public String[] match(String s) {
-        Matcher m = re.matcher(s);
+        return run(re, s);
+    }
+
+    /** Alternative reading with greedy placeholders; use only when {@link #match} produced arguments that do not parse. */
+    public String[] matchGreedy(String s) {
+        return run(reGreedy, s);
+    }
+
+    private String[] run(Pattern pattern, String s) {
+        Matcher m = pattern.matcher(s);
         if (!m.matches()) return null;
         String[] g = new String[types.size()];
         for (int i = 0; i < g.length; i++) g[i] = m.group(i + 1);
