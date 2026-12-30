@@ -217,10 +217,12 @@ public final class Syntax {
     private static final Map<String, List<String>> WORD_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static List<String> literalWords(String src) {
         return WORD_CACHE.computeIfAbsent(src, k -> {
-            List<String> words = new ArrayList<>();
+            // Distinct words only: an alternative like `(=|==|is equal to|are equal to|is|are)` repeats "is", and
+            // duplicates must not make a broad pattern score higher than the specific one it ties with.
+            java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<>();
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("[a-z]{2,}").matcher(literalPatternText(k).toLowerCase(Locale.ROOT));
             while (m.find()) words.add(m.group());
-            return words;
+            return new ArrayList<>(words);
         });
     }
     /**

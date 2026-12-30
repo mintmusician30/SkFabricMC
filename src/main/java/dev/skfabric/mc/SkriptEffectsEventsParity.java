@@ -83,8 +83,8 @@ public final class SkriptEffectsEventsParity {
         // ---- properties
         SkriptPropertyParity.add("min height|minimum height|minimum build height", o -> o instanceof ServerLevel w ? (Object) (double) w.getMinY() : null, null);
         SkriptPropertyParity.add("max height|maximum height|maximum build height", o -> o instanceof ServerLevel w ? (Object) (double) w.getMaxY() : null, null);
-        SkriptPropertyParity.add("full world time|full time", o -> o instanceof ServerLevel w && Mc.tryInvoke(w, "getDayTime") instanceof Long t ? new Types.Timespan(t) : null,
-                (o, v) -> { if (o instanceof ServerLevel w && v instanceof Types.Timespan t) Mc.invoke(w, "setDayTime", t.ticks()); });
+        SkriptPropertyParity.add("full world time|full time", o -> o instanceof ServerLevel w ? new Types.Timespan(Mc.dayTime(w)) : null,
+                (o, v) -> { if (o instanceof ServerLevel w && v instanceof Types.Timespan t) Mc.setDayTime(w, t.ticks()); });
         SkriptPropertyParity.add("pose|fixed pose", o -> o instanceof Entity e ? e.getPose().name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') : null,
                 (o, v) -> { if (o instanceof Entity e && v != null) { try { e.setPose(Pose.valueOf(Types.str(v).trim().toUpperCase(java.util.Locale.ROOT).replace(' ', '_'))); } catch (IllegalArgumentException ex) { /* unknown pose */ } } });
     }

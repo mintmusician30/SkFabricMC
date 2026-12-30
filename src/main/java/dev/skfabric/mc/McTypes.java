@@ -206,8 +206,8 @@ public final class McTypes {
         Props.def("yaw", o -> { Loc l = Mc.locOf(o); return l == null ? null : (Object) (double) l.yaw(); }, null);
         Props.def("pitch", o -> { Loc l = Mc.locOf(o); return l == null ? null : (Object) (double) l.pitch(); }, null);
         Props.def("world", o -> { Loc l = Mc.locOf(o); return l == null ? null : l.level(); }, null);
-        Props.def("time", o -> o instanceof ServerLevel l ? Mc.tryInvoke(l, "getDayTime") instanceof Long t ? (Object) (double) (t % 24000) : null : null,
-                (o, v) -> { if (o instanceof ServerLevel l && v != null) Mc.invoke(l, "setDayTime", (long) Types.toNum(v)); });
+        Props.def("time", o -> o instanceof ServerLevel l ? (Object) (double) (Mc.dayTime(l) % 24000L) : null,
+                (o, v) -> { if (o instanceof ServerLevel l && v != null) Mc.setDayTime(l, (long) Types.toNum(v)); });
 
         // equipment
         // Main-hand tool: priority so a registered read-only expression never shadows the changeable property (`set tool of entity to item`).

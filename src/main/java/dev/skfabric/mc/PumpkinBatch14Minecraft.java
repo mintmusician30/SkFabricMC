@@ -70,7 +70,7 @@ public final class PumpkinBatch14Minecraft {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerLevel lv : server.getAllLevels()) {                                 // `at <time>` driver
-                if (Mc.tryInvoke(lv, "getDayTime") instanceof Long t) PumpkinBatch14.gameClock(lv, String.valueOf(lv.dimension().identifier()), t);
+                PumpkinBatch14.gameClock(lv, String.valueOf(lv.dimension().identifier()), Mc.dayTime(lv));
             }
             boolean any = Bus.has("chunk enter") || Bus.has("glide toggle") || Bus.has("swim toggle") || Bus.has("armor change")
                     || Bus.has("deep sleep") || Bus.has("language change") || Bus.has("inventory slot change");

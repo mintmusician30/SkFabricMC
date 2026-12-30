@@ -284,8 +284,6 @@ condition	%livingentities% (is|are) tameable	%entities% (is|are) tameable	0
 condition	%livingentities% (isn't|is not|aren't|are not) tameable	%entities% (is|are) tameable	1
 condition	%livingentities% (is|are) swimming	%players% (is|are) swimming	0
 condition	%livingentities% (isn't|is not|aren't|are not) swimming	%players% (is|are) swimming	1
-expression	[the] (:(tick|second|minute|hour|day|week|month|year))s of %timespans%	weeks of %timespan%	0
-expression	%timespans%'[s] (:(tick|second|minute|hour|day|week|month|year))s	%objects%'[s] days	0
 expression	%livingentities%'[s] target[[ed] %-*entitydata%] [blocks:ignoring blocks] [[with|at] [a] ray[ ]size [of] %-number%]	[the] target[[ed] %-*entitydata%] [of %livingentities%] [blocks:ignoring blocks] [[with|at] [a] ray[ ]size [of] %-number%]	0
 expression	[the] [unicode|character] code([ ]point| position) of %strings%	(unicode|character code|code point) of %string%	0
 expression	[the] (money|balance|[bank] account) of %offlineplayers%	balance of %player%	0

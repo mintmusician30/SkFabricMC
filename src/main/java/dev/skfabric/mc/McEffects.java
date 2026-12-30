@@ -332,10 +332,12 @@ public final class McEffects {
         });
         // One pattern handles both items (durability) and living entities (hearts). A separate item pattern
         // registered earlier would swallow `damage {entity} by 5` because placeholders parse any variable.
-        effect("damage %objects% by %number%[ hearts]", (c, a) -> {
+        Syntax.effectDetailed("damage %objects% by %number%[ hearts]", (c, a, source) -> {
             double n = Mc.num(a[1], c, 1);
+            // `by 4 hearts` = 8 health points; `by 4` = 4 health points.
+            boolean hearts = source.toLowerCase(Locale.ROOT).contains("heart");
             for (Object o : a[0].all(c)) {
-                if (o instanceof LivingEntity l && Mc.lvl(l) != null) hurt(l, (float) (n * 2f));
+                if (o instanceof LivingEntity l && Mc.lvl(l) != null) hurt(l, (float) (n * (hearts ? 2f : 1f)));
                 else if (o instanceof ItemStack st) st.setDamageValue(st.getDamageValue() + (int) n);
             }
         });
@@ -482,10 +484,7 @@ public final class McEffects {
         effect("set time[ in %world%] to %time%", (c, a) -> {
             Object t = a[1].one(c);
             long ticks = t instanceof Types.Timespan ts ? ts.ticks() : (long) Types.toNum(t);
-            ServerLevel lv = world(a[0], c);
-            var clock = lv.dimensionType().defaultClock().orElseThrow(() -> new SkriptException("That world has no clock"));
-            if (Mc.server == null) throw new SkriptException("No server");
-            Mc.server.clockManager().setTotalTicks(clock, ticks);
+            Mc.setDayTime(world(a[0], c), ticks);
         });
         effect("save %worlds%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ServerLevel w) w.save(null, true, false); });
 

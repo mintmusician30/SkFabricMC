@@ -334,7 +334,29 @@ public final class PumpkinContextExpressions {
             });
             case 230, 272 -> Expr.fn(c -> { Object v = first(c, "owner", "tamer"); if (v != null) return v; if (a.length == 0 || a[0] == null) return null; Object t = a[0].one(c); return t == null ? null : invoke(t, "getOwner"); });
             case 231 -> Expr.fn(c -> first(c, "gamerule", "game-rule"));
-            case 232 -> Expr.fn(c -> first(c, "weather", "custom-weather"));
+            case 232 -> Expr.fn(c -> {
+                Object v = first(c, "weather", "custom-weather");
+                if (v != null) return v;
+                Object target = a.length > 0 && a[0] != null ? a[0].one(c) : c.get("world");
+                if (target == null) target = c.get("player");
+                if (target == null) return null;
+                // Read the saved weather data first: Level.isRaining() follows the rain level, which lags a few ticks behind `set weather`.
+                Object data = invoke(target, "getWeatherData");
+                if (data == null) {
+                    Object lv = invoke(target, "level");
+                    if (lv == null) lv = invoke(target, "serverLevel");
+                    if (lv != null) { target = lv; data = invoke(lv, "getWeatherData"); }
+                }
+                if (data != null) {
+                    if (Boolean.TRUE.equals(invoke(data, "isThundering"))) return "thunder";
+                    Object raining = invoke(data, "isRaining");
+                    if (raining instanceof Boolean b) return b ? "rain" : "clear";
+                }
+                Object rain = invoke(target, "isRaining");
+                if (!(rain instanceof Boolean raining)) return null;
+                if (!raining) return "clear";
+                return Boolean.TRUE.equals(invoke(target, "isThundering")) ? "thunder" : "rain";
+            });
             case 234 -> Expr.fn(c -> { Object e = first(c, "last-parse-error", "parse-error"); List<String> logs = PumpkinBatch12.lastParseLogs; return e != null ? e : logs.isEmpty() ? null : logs.get(logs.size() - 1); });
             case 235 -> Expr.fn(c -> first(c, "attribute", "attribute-value"));
             case 237 -> Expr.fn(c -> first(c, "banned-players", "banned-ips"));
@@ -404,7 +426,20 @@ public final class PumpkinContextExpressions {
             case 311 -> Expr.fn(c -> first(c, "heal-amount", "healing-amount"));
             case 312 -> Expr.fn(c -> countMatching(a[0].all(c), a[1].all(c)));
             case 313 -> Expr.fn(c -> first(c, "nearest-entity", "entity"));
-            case 314 -> Expr.fn(c -> { Object v = first(c, "world-time", "time"); if (v != null) return v; Object world = a.length > 0 && a[0] != null ? a[0].one(c) : c.get("world"); return invoke(world, "getDayTime"); });
+            case 314 -> Expr.fn(c -> {
+                Object world = a.length > 0 && a[0] != null ? a[0].one(c) : null;
+                if (world != null) {
+                    Object t = invoke(world, "getDefaultClockTime");
+                    if (t == null) t = invoke(world, "getOverworldClockTime");
+                    return t;
+                }
+                Object v = first(c, "world-time", "time");
+                if (v != null) return v;
+                world = c.get("world");
+                Object t = invoke(world, "getDefaultClockTime");
+                if (t == null) t = invoke(world, "getOverworldClockTime");
+                return t;
+            });
             case 316 -> Expr.fn(c -> slots(a[0].all(c), a[1].one(c)));
             case 317 -> Expr.fn(c -> first(c, "inventory-close-reason", "close-reason"));
             case 320 -> Expr.fn(c -> first(c, "barter-drops"));

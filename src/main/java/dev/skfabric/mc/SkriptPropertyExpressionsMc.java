@@ -104,7 +104,7 @@ public final class SkriptPropertyExpressionsMc {
         add("sea level", o -> o instanceof ServerLevel w ? n(w.getSeaLevel()) : null, null);
         add("difficulty|difficulties", o -> o instanceof ServerLevel w ? w.getDifficulty().getSerializedName() : null, null);
         add("environment|world environment", o -> o instanceof ServerLevel w ? w.dimension().identifier().getPath() : null, null);
-        add("lunar phase|moon phase|lunar phases|moon phases", o -> o instanceof ServerLevel w ? (Mc.tryInvoke(w, "getDayTime") instanceof Long t ? n(Math.floorMod(t / 24000L, 8L)) : null) : null, null);
+        add("lunar phase|moon phase|lunar phases|moon phases", o -> o instanceof ServerLevel w ? (Object) n(Math.floorMod(Mc.dayTime(w) / 24000L, 8L)) : null, null);
         add("view distance|view distances", o -> o instanceof ServerLevel w && Mc.server != null ? n(Mc.server.getPlayerList().getViewDistance()) : o instanceof ServerPlayer p ? n(p.requestedViewDistance()) : null, null);
 
         // ---- blocks

@@ -163,8 +163,8 @@ public final class McExtra {
                 if (old != null && old != f) fire("food change", c -> c.set("player", p).set("old-food", (double) old).set("food", (double) f).set("world", Mc.lvl(p)));
             }
             ServerLevel ow = Mc.overworld();
-            if (ow != null && Mc.tryInvoke(ow, "getDayTime") instanceof Long t) {
-                boolean day = t % 24000 < 12000;
+            if (ow != null) {
+                boolean day = Mc.dayTime(ow) % 24000 < 12000;
                 if (wasDay != null && wasDay != day) fire("time change", c -> c.set("world", ow).set("time", day ? "day" : "night"));
                 wasDay = day;
             }

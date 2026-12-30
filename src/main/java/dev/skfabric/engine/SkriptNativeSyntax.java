@@ -38,6 +38,8 @@ public final class SkriptNativeSyntax {
             case "hour", "hours" -> 72000;
             case "day", "days" -> 1728000;
             case "week", "weeks" -> 12096000;
+            case "month", "months" -> 2592000;
+            case "year", "years" -> 31536000;
             default -> 0;
         };
     }
@@ -177,11 +179,19 @@ public final class SkriptNativeSyntax {
         Syntax.expr("log[arithm] base %number% of %number%", a -> Expr.fn(c -> Math.log(n(a[1], c)) / Math.log(n(a[0], c))));
 
         // ---- time
+        final String unit = "(tick|second|minute|hour|day|week|month|year)";
         for (String u : new String[]{"ticks", "seconds", "minutes", "hours", "days", "weeks"}) {
             long per = unitTicks(u);
             Syntax.expr("%timespan% in " + u, a -> Expr.fn(c -> spanTicks(a[0].one(c)) / (double) per));
-            Syntax.expr(u + " of %timespan%", a -> Expr.fn(c -> spanTicks(a[0].one(c)) / (double) per));
         }
+        Syntax.exprDetailed("[the] " + unit + "[s] of %timespans%", (a, source) -> {
+            long per = unitTicks(unitBeforeOf(source));
+            return Expr.fn(c -> spanTicks(a[0].one(c)) / (double) per);
+        });
+        Syntax.exprDetailed("%timespans%'[s] " + unit + "[s]", (a, source) -> {
+            long per = unitTicks(unitAfterPossessive(source));
+            return Expr.fn(c -> spanTicks(a[0].one(c)) / (double) per);
+        });
         Syntax.expr("[the] time until %date%", a -> Expr.fn(c -> a[0].one(c) instanceof Types.Date d ? new Types.Timespan(Math.max(0, (d.millis() - System.currentTimeMillis()) / 50)) : null));
         Syntax.expr("today", a -> Expr.fn(c -> new Types.Date(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())));
         Syntax.expr("yesterday", a -> Expr.fn(c -> new Types.Date(LocalDate.now().minusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())));
@@ -217,4 +227,16 @@ public final class SkriptNativeSyntax {
     }
 
     private static long spanTicks(Object o) { if (o instanceof Types.Timespan t) return t.ticks(); if (o == null) return 0; try { return (long) (Types.toNum(o) * 20); } catch (RuntimeException e) { return 0; } }
+
+    /** Unit word right before ` of ` in `ticks of 2 seconds`. */
+    private static String unitBeforeOf(String source) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)\\b(tick|second|minute|hour|day|week|month|year)s?\\s+of\\b").matcher(source);
+        return m.find() ? m.group(1) : "tick";
+    }
+
+    /** Unit word after the possessive in `2 seconds' ticks`. */
+    private static String unitAfterPossessive(String source) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)'s?\\s+(tick|second|minute|hour|day|week|month|year)s?\\s*$").matcher(source);
+        return m.find() ? m.group(1) : "tick";
+    }
 }

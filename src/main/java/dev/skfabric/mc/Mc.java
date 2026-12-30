@@ -80,6 +80,22 @@ public final class Mc {
     }
     public static ServerLevel overworld() { return world("overworld"); }
 
+    /** Current total ticks of the world's default clock. 26.3 moved world time to the clock API (getDayTime is gone). */
+    public static long dayTime(ServerLevel l) {
+        if (l == null) return 0L;
+        Object t = tryInvoke(l, "getDefaultClockTime");
+        if (!(t instanceof Number)) t = tryInvoke(l, "getOverworldClockTime");
+        return t instanceof Number n ? n.longValue() : 0L;
+    }
+
+    /** Sets the world's default clock to the given total ticks. */
+    public static void setDayTime(ServerLevel l, long ticks) {
+        if (l == null) throw new SkriptException("No such world");
+        if (server == null) throw new SkriptException("No server");
+        var clock = l.dimensionType().defaultClock().orElseThrow(() -> new SkriptException("That world has no clock"));
+        server.clockManager().setTotalTicks(clock, ticks);
+    }
+
     // ---------------------------------------------------------------- players / messaging
     public static List<ServerPlayer> online() { return server == null ? List.of() : new ArrayList<>(server.getPlayerList().getPlayers()); }
     public static ServerPlayer player(String name) {
@@ -239,6 +255,8 @@ public final class Mc {
             return null;
         }
         Item it = val(BuiltInRegistries.ITEM, name);
+        // Skript accepts `<block> block` as an item alias (stone block, dirt block ...), so retry without the suffix.
+        if (it == null && name.toLowerCase(Locale.ROOT).endsWith(" block")) it = val(BuiltInRegistries.ITEM, name.substring(0, name.length() - 6).trim());
         if (it == null || (it == Items.AIR && !name.equalsIgnoreCase("air"))) return null;
         return new ItemStack(it, n);
     }
