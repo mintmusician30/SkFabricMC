@@ -97,10 +97,13 @@ public final class McEffects {
             POTION_PRESETS.put(potionKey(Mc.str(a[0], c)), new PotionPreset((Holder<MobEffect>) holder, duration, tier - 1));
         });
         effect("unregister custom potion %string%", (c, a) -> POTION_PRESETS.remove(potionKey(Mc.str(a[0], c))));
-        effect("apply custom potion %string% to %livingentities%", (c, a) -> {
+        effect("apply custom potion %string%[ to %livingentities%]", (c, a) -> {
             String key = potionKey(Mc.str(a[0], c)); PotionPreset preset = POTION_PRESETS.get(key);
             if (preset == null) throw new SkriptException("Unknown custom potion: " + key);
-            for (Entity e : Mc.entities(a[1], c)) if (e instanceof LivingEntity l)
+            java.util.List<Entity> es;
+            if (a[1] == null) { Object d = c.get("player"); if (d == null) d = c.get("sender"); es = (d instanceof LivingEntity l) ? java.util.List.of(l) : java.util.List.of(); }
+            else es = Mc.entities(a[1], c);
+            for (Entity e : es) if (e instanceof LivingEntity l)
                 l.addEffect(new MobEffectInstance(preset.effect(), preset.durationTicks(), preset.amplifier()));
         });
 
@@ -123,17 +126,21 @@ public final class McEffects {
             Mc.registerCustomItem(Mc.str(a[0], c), stack, Mc.str(a[2], c));
         });
         effect("unregister custom item %string%", (c, a) -> Mc.unregisterCustomItem(Mc.str(a[0], c)));
-        effect("give custom item %string% to %players%", (c, a) -> {
+        effect("give custom item %string%[ to %players%]", (c, a) -> {
             ItemStack template = Mc.customItem(Mc.str(a[0], c));
             if (template.isEmpty()) throw new SkriptException("Unknown custom item: " + Mc.str(a[0], c));
-            for (ServerPlayer p : Mc.players(a[1], c)) if (!p.getInventory().add(template.copy()))
+            java.util.List<ServerPlayer> ps = (a[1] == null) ? java.util.List.of() : Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            for (ServerPlayer p : ps) if (!p.getInventory().add(template.copy()))
                 p.drop(template.copy(), false, net.minecraft.util.Prediction.SERVER_ONLY);
         });
 
         // =============================================================== script permission overrides
-        effect("grant permission %string% to %players%", (c, a) -> {
+        effect("grant permission %string%[ to %players%]", (c, a) -> {
             String node = Mc.str(a[0], c);
-            for (ServerPlayer p : Mc.players(a[1], c)) Mc.grantPermission(p, node);
+            java.util.List<ServerPlayer> ps = (a[1] == null) ? java.util.List.of() : Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            for (ServerPlayer p : ps) Mc.grantPermission(p, node);
         });
         effect("revoke permission %string% from %players%", (c, a) -> {
             String node = Mc.str(a[0], c);
@@ -200,7 +207,7 @@ public final class McEffects {
         effect("unban %strings%", (c, a) -> { for (Object o : a[0].all(c)) { Mc.runCommand(Mc.CONSOLE, "pardon " + Types.str(o)); Vars.GLOBAL.set("__tempban::" + Types.str(o), null); } });
 
         // =============================================================== inventory & items
-        effect("give %number% %itemstack% to %objects%", (c, a) -> {
+        effect("give %number% %itemstack%[ to %objects%]", (c, a) -> {
             int n = (int) Math.max(1, Types.toNum(a[0].one(c)));
             for (Object tgt : Mc.targets(a[2], c)) for (Object it : a[1].all(c)) {
                 ItemStack st = Mc.stackOf(it).copy();
@@ -209,7 +216,7 @@ public final class McEffects {
                 give(tgt, st);
             }
         });
-        effect("give %itemstacks% to %objects%", (c, a) -> {
+        effect("give %itemstacks%[ to %objects%]", (c, a) -> {
             for (Object tgt : Mc.targets(a[1], c)) for (Object it : a[0].all(c)) give(tgt, Mc.stackOf(it));
         });
         // Fabric.SK 0.2.5 compatibility forms. These are aliases backed by SkFabric's
@@ -311,13 +318,15 @@ public final class McEffects {
         effect("reset GUI page of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) GUI_PAGE.remove(p.getUUID()); });
         effect("update inventory of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) p.containerMenu.sendAllDataToRemote(); });
         effect("open crafting table[ to %players%]", (c, a) -> { java.util.List<ServerPlayer> ps = (a[0] == null) ? java.util.List.of() : Mc.players(a[0], c); if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); } openCrafting(ps); });
-        effect("open %inventory% to %players%", (c, a) -> {
+        effect("open %inventory%[ to %players%]", (c, a) -> {
             Object inv = a[0].one(c);
-            if (inv instanceof SkriptGuiSyntax.Gui gui) { SkriptGuiSyntax.open(gui, Mc.players(a[1], c)); return; }
-            if (inv instanceof ItemStack st && st.is(Items.CRAFTING_TABLE)) { openCrafting(Mc.players(a[1], c)); return; }
+            java.util.List<ServerPlayer> ps = (a[1] == null) ? java.util.List.of() : Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            if (inv instanceof SkriptGuiSyntax.Gui gui) { SkriptGuiSyntax.open(gui, ps); return; }
+            if (inv instanceof ItemStack st && st.is(Items.CRAFTING_TABLE)) { openCrafting(ps); return; }
             Container cont = inv instanceof Container x ? x : inv instanceof ServerPlayer o ? o.getInventory() : null;
             if (cont == null) throw new SkriptException("Expected an inventory");
-            for (ServerPlayer p : Mc.players(a[1], c)) openChest(p, cont, Math.max(1, Math.min(6, cont.getContainerSize() / 9)), Component.literal("Inventory"));
+            for (ServerPlayer p : ps) openChest(p, cont, Math.max(1, Math.min(6, cont.getContainerSize() / 9)), Component.literal("Inventory"));
         });
 
         // =============================================================== entity & player manipulation
