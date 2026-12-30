@@ -748,10 +748,13 @@ public final class Parser {
         }
         Expr first = prop(s, true);
         if (first != null) { var tr = Syntax.trace; if (tr != null) tr.accept("P|priority prop <= " + s); Expr alt = registered(s, false); return alt == null ? first : new Exprs.PropFirst(first, alt); }
+        // A property such as `x of location of player` must not be swallowed by a broad registered pattern
+        // (for example the NBT tag lookup `%string% of %nbtcompound%`). Try the property first and fall back to
+        // the registered expression at runtime when the property has no value for the target.
         r = registered(s, false);
-        if (r != null) return r;
         Expr p = prop(s, false);
-        if (p != null) return p;
+        if (p != null) return r == null ? p : new Exprs.PropFirst(p, r);
+        if (r != null) return r;
         String key = Exprs.eventKey(s);
         if (key != null) { var tr = Syntax.trace; if (tr != null) tr.accept("K|" + key + " <= " + s); return new Exprs.Ev(key); }
         // Skript reads an unquoted single word in a text slot as text (for example option values used

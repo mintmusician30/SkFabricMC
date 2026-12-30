@@ -172,8 +172,10 @@ public final class McEffects {
             Component t = Mc.text(Types.join(a[0].all(c)));
             ServerLevel w = a[1] == null ? null : (ServerLevel) a[1].one(c);
             if (w == null) Mc.server.getPlayerList().broadcastSystemMessage(t, false);
-            else for (ServerPlayer p : w.players()) p.sendSystemMessage(t);
-            Mc.server.sendSystemMessage(t);
+            else {
+                for (ServerPlayer p : w.players()) p.sendSystemMessage(t);
+                Mc.server.sendSystemMessage(t);
+            }
         });
         effect("send formatted %strings%[ to %objects%]", (c, a) -> sendRich(c, a));
         effect("send %strings%[ to %objects%]", (c, a) -> sendRich(c, a));

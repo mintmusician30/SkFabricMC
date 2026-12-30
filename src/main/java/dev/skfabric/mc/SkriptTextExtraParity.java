@@ -173,9 +173,9 @@ public final class SkriptTextExtraParity {
     public static void register() {
         expr("mini[ ]message from %strings%[ with [resolver[s]] %-objects%]", a -> c -> { List<Object> out = new ArrayList<>(); for (Object s : a[0].all(c)) out.add(parseMini(Types.str(s))); return out; });
 
-        effect("send title %objects%[ with subtitle %-objects%][ for %-timespan%][ with fadein %-timespan%][ and fadeout %-timespan%]", (c, a) -> {
-            int stay = a[2] == null ? 70 : (int) Mc.ticksOf(a[2].one(c), 0), in = a[3] == null ? 10 : (int) Mc.ticksOf(a[3].one(c), 0), out = a[4] == null ? 20 : (int) Mc.ticksOf(a[4].one(c), 0);
-            for (ServerPlayer p : targets(null, c)) {
+        effect("send title %objects%[ with subtitle %-objects%][ to %-players%][ for %-timespan%][ with fadein %-timespan%][ and fadeout %-timespan%]", (c, a) -> {
+            int stay = a[3] == null ? 70 : (int) Mc.ticksOf(a[3].one(c), 0), in = a[4] == null ? 10 : (int) Mc.ticksOf(a[4].one(c), 0), out = a[5] == null ? 20 : (int) Mc.ticksOf(a[5].one(c), 0);
+            for (ServerPlayer p : targets(a[2], c)) {
                 p.connection.send(new ClientboundSetTitlesAnimationPacket(in, stay, out));
                 if (a[1] != null) p.connection.send(new ClientboundSetSubtitleTextPacket(SkriptTextComponentParity.compose(a[1].all(c))));
                 p.connection.send(new ClientboundSetTitleTextPacket(SkriptTextComponentParity.compose(a[0].all(c))));

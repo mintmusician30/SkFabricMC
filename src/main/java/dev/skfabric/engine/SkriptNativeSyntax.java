@@ -197,8 +197,11 @@ public final class SkriptNativeSyntax {
         Syntax.effect("throw %string%", (c, a) -> { throw new SkriptException(s(a[0], c)); });
 
         // ---- conditions
-        Syntax.cond("%entity% is within %location% and %location%", (c, a) -> PumpkinValueExpressions.isWithin(a[0].one(c), a[1].one(c), a[2].one(c)));
+        // The numeric range condition must be registered before the entity location-box condition: both have the
+        // same specificity, and a bare number also parses as an `%entity%` slot, so the entity pattern would
+        // otherwise capture `5 is within 1 and 10` and return false.
         Syntax.cond("%number% is within %number% and %number%", (c, a) -> { double v = n(a[0], c), x = n(a[1], c), y = n(a[2], c); return v >= Math.min(x, y) && v <= Math.max(x, y); });
+        Syntax.cond("%entity% is within %location% and %location%", (c, a) -> PumpkinValueExpressions.isWithin(a[0].one(c), a[1].one(c), a[2].one(c)));
         Syntax.cond("%objects% equals %objects%", (c, a) -> {
             List<Object> l = a[0].all(c), r = a[1].all(c);
             if (l.size() != r.size()) return false;

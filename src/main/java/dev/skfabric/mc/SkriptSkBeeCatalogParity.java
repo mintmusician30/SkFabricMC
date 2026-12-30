@@ -463,7 +463,8 @@ public final class SkriptSkBeeCatalogParity {
         });
 
         // ---- inline expression placeholders (compile-time forms; evaluate against event/context values)
-        expr("%objects% if <.+>[,] (otherwise|else) %objects%", a -> Expr.fn(c -> { Object cond = first(c, "condition", "if"); return cond instanceof Boolean b && !b ? a[1].all(c) : a[0].all(c); }));
+        // Ternary `x if <condition>, otherwise y` is parsed by the engine itself; do not register a catch-all here,
+        // because it would swallow the condition and always return the first value in Minecraft context.
         for (String p : new String[]{"%objects% (transformed|mapped) (using|with) \\[<.+>\\]", "%objects% (transformed|mapped) (using|with) \\(<.+>\\)"})
             expr(p, a -> Expr.fn(c -> { Object fn = first(c, "function", "transform", "mapper"); if (fn instanceof java.util.function.Function<?, ?> f) { List<Object> out = new ArrayList<>(); for (Object o : a[0].all(c)) out.add(((java.util.function.Function<Object, Object>) f).apply(o)); return out; } return a[0].all(c); }));
         for (String p : new String[]{"%objects% (where|that match) \\[<.+>\\]", "%objects% (where|that match) \\(<.+>\\)"})
