@@ -451,11 +451,11 @@ public final class SkMod implements ModInitializer {
         long took = Math.max(0, (System.nanoTime() - t0) / 1_000_000);
         if (errs.isEmpty()) {
             String past = verb.equals("Reloading") ? "reloaded" : verb.equals("Loading") ? "loaded" : "enabled";
-            tell(src, "&aSuccessfully " + past + " &2" + file + "&a. (" + took + "ms)");
+            tell(src, "&aSuccessfully " + past + " &e" + file + "&a. (" + took + "ms)");
             return 1;
         }
         printErrors(src, errs);
-        tell(src, "&cEncountered &4" + errs.size() + "&c error" + (errs.size() == 1 ? "" : "s") + " while " + verb.toLowerCase(Locale.ROOT) + " &4" + file + "&c! (" + took + "ms)");
+        tell(src, "&cEncountered &4" + errs.size() + "&c error" + (errs.size() == 1 ? "" : "s") + " while " + verb.toLowerCase(Locale.ROOT) + " &e" + file + "&c! (" + took + "ms)");
         return 0;
     }
     private static int reloadAll(CommandSourceStack src) {
