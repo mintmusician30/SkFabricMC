@@ -154,8 +154,8 @@ public final class McEffects {
             int out = a[5] == null ? 20 : (int) Mc.ticksOf(a[5].one(c), 0);
             for (ServerPlayer p : Mc.players(a[2], c)) {
                 p.connection.send(new ClientboundSetTitlesAnimationPacket(in, stay, out));
-                if (a[1] != null) p.connection.send(new ClientboundSetSubtitleTextPacket(SkriptTextComponentParity.compose(a[1].all(c))));
                 p.connection.send(new ClientboundSetTitleTextPacket(SkriptTextComponentParity.compose(a[0].all(c))));
+                if (a[1] != null) p.connection.send(new ClientboundSetSubtitleTextPacket(SkriptTextComponentParity.compose(a[1].all(c))));
             }
         });
         effect("reset title of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) p.connection.send(new ClientboundClearTitlesPacket(true)); });
