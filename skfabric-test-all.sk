@@ -13,7 +13,7 @@ function skTestAdd(a: number, b: number) :: number:
     return {_a} + {_b}
 
 function skManualSetup():
-    set {skmanual::total} to 13
+    set {skmanual::total} to 20
     set {skmanual::names::1} to "Particles: heart and flame above your head"
     set {skmanual::names::2} to "Sound at the test location above your head"
     set {skmanual::names::3} to "Sound played directly to you"
@@ -27,6 +27,13 @@ function skManualSetup():
     set {skmanual::names::11} to "Tab list player name (blue 'SkFabric Tester')"
     set {skmanual::names::12} to "Virtual armor stand (2 blocks east, visible only to you)"
     set {skmanual::names::13} to "Virtual world border (30 blocks wide around you)"
+    set {skmanual::names::14} to "Action bar message at the bottom of your screen"
+    set {skmanual::names::15} to "Hologram text above your head (visible to all)"
+    set {skmanual::names::16} to "Glowing effect on you for 5 seconds"
+    set {skmanual::names::17} to "Particles sent only to you at your location"
+    set {skmanual::names::18} to "Boss bar with red color and notched style"
+    set {skmanual::names::19} to "Virtual pig (2 blocks east, visible only to you)"
+    set {skmanual::names::20} to "Title with fade in and fade out"
     delete {skmanual::answer::*}
 
 function skManualCleanupRun(p: object):
@@ -36,6 +43,9 @@ function skManualCleanupRun(p: object):
     set world border of {_p} to world border of world "world"
     if boss bar "sktestbar" exists:
         delete boss bar "sktestbar"
+    if boss bar "sktestbar2" exists:
+        delete boss bar "sktestbar2"
+    remove hologram "sktestholo"
     kill virtual entities
     set {_loc} to location of {_p} offset by vector(0, 3, 0)
     if block at {_loc} is oak_stairs:
@@ -90,6 +100,28 @@ function skManualRun(n: number, p: object):
     else if {_n} is 13:
         set world border of {_p} to a virtual world border
         set world border size of {_p} to 30
+    else if {_n} is 14:
+        send action bar "&6SkFabric Action Bar OK" to {_p}
+    else if {_n} is 15:
+        set {_loc} to location of {_p} offset by vector(0, 3, 0)
+        create hologram "sktestholo" at {_loc} with text "&6SkFabric Hologram"
+    else if {_n} is 16:
+        apply glowing 1 to {_p} for 5 seconds
+    else if {_n} is 17:
+        show 20 heart at {_loc} to {_p}
+    else if {_n} is 18:
+        if boss bar "sktestbar2" exists:
+            delete boss bar "sktestbar2"
+        create boss bar "sktestbar2" titled "&cSkFabric Colored Boss Bar"
+        set boss bar "sktestbar2" color to red
+        set boss bar "sktestbar2" style to notched_10
+        set boss bar "sktestbar2" progress to 75
+        add {_p} to boss bar "sktestbar2"
+        show boss bar "sktestbar2"
+    else if {_n} is 19:
+        spawn virtual pig at {_g} for {_p}
+    else if {_n} is 20:
+        send title "&6SkFabric Title" with subtitle "&7Fade OK" to {_p} for 5 seconds with fadein 1 second and fadeout 1 second
     set {_name} to {skmanual::names::%{_n}%}
     send "&8&m--------------------------------------------------" to {_p}
     send "&e[MANUAL #%{_n}%/%{skmanual::total}%] &f%{_name}%" to {_p}

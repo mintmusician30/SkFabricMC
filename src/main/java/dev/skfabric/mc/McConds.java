@@ -4,7 +4,9 @@ import dev.skfabric.engine.*;
 import dev.skfabric.mc.Mc.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
@@ -38,6 +40,20 @@ public final class McConds {
     }
 
     public static void register() {
+        // ---- type checks: so `x is a/an <type>` works (not only numbers/texts); both articles accepted
+        cond("%objects% (is|are) (a|an) world", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ServerLevel)) return false; return true; });
+        cond("%objects% (is|are) (a|an) block", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof Blk)) return false; return true; });
+        cond("%objects% (is|are) (a|an) location", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof Loc)) return false; return true; });
+        cond("%objects% (is|are) (a|an) item", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ItemStack)) return false; return true; });
+        cond("%objects% (is|are) (a|an) itemstack", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ItemStack)) return false; return true; });
+        cond("%objects% (is|are) (a|an) entity type", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof EntityType)) return false; return true; });
+        cond("%objects% (is|are) (a|an) gamemode", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof GameType)) return false; return true; });
+        cond("%objects% (is|are) (a|an) console", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (o != Mc.CONSOLE) return false; return true; });
+        cond("%objects% (is|are) (a|an) player", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ServerPlayer)) return false; return true; });
+        cond("%objects% (is|are) player", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ServerPlayer)) return false; return true; });
+        cond("%objects% (is|are) (a|an) living entity", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof LivingEntity)) return false; return true; });
+        cond("%objects% (is|are) (a|an) entity", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof Entity)) return false; return true; });
+        cond("%objects% (is|are) (a|an) offline player", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ServerPlayer) && !(o instanceof McTypes.Off)) return false; return true; });
         // ---- player permissions & state
         cond("%player% has permission %string%", (c, a) -> { var l = Mc.players(a[0], c); return !l.isEmpty() && l.stream().allMatch(p -> Mc.hasPerm(p, Mc.str(a[1], c))); });
         player("op", Mc::isOp);
