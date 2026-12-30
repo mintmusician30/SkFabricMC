@@ -163,12 +163,13 @@ public final class McEffects {
             }
         });
         effect("reset title of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) p.connection.send(new ClientboundClearTitlesPacket(true)); });
-        effect("send bossbar %string% to %players%[ with color %color%][ with progress %number%]", (c, a) -> {
+        effect("send bossbar %string%[ to %players%][ with color %color%][ with progress %number%]", (c, a) -> {
             BossEvent.BossBarColor col = BossEvent.BossBarColor.WHITE;
             if (a[2] != null) col = nearestBarColor(((Number) a[2].one(c)).intValue());
             ServerBossEvent bar = new ServerBossEvent(java.util.UUID.randomUUID(), Mc.text(Mc.str(a[0], c)), col, BossEvent.BossBarOverlay.PROGRESS);
             bar.setProgress((float) Math.max(0, Math.min(1, Mc.num(a[3], c, 1))));
             List<ServerPlayer> ps = Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = List.of(sp); }
             for (ServerPlayer p : ps) bar.addPlayer(p);
             Sched.later(100, bar::removeAllPlayers);   // shown for 5 seconds
         });
@@ -309,7 +310,7 @@ public final class McEffects {
         });
         effect("reset GUI page of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) GUI_PAGE.remove(p.getUUID()); });
         effect("update inventory of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) p.containerMenu.sendAllDataToRemote(); });
-        effect("open crafting table to %players%", (c, a) -> openCrafting(Mc.players(a[0], c)));
+        effect("open crafting table[ to %players%]", (c, a) -> { java.util.List<ServerPlayer> ps = (a[0] == null) ? java.util.List.of() : Mc.players(a[0], c); if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); } openCrafting(ps); });
         effect("open %inventory% to %players%", (c, a) -> {
             Object inv = a[0].one(c);
             if (inv instanceof SkriptGuiSyntax.Gui gui) { SkriptGuiSyntax.open(gui, Mc.players(a[1], c)); return; }
@@ -370,13 +371,18 @@ public final class McEffects {
             for (Entity entity : Mc.entities(a[0], c)) Mc.invoke(entity, "igniteForSeconds", seconds);
         });
         effect("extinguish %entities%", (c, a) -> { for (Entity e : Mc.entities(a[0], c)) e.clearFire(); });
-        effect("apply[ potion] %statuseffect%[ of tier %number%] to %livingentities%[ for %timespan%]", (c, a) -> {
+        effect("apply[ potion] %statuseffect%[ of tier %number%][ to %livingentities%][ for %timespan%]", (c, a) -> {
             Object o = a[0].one(c);
             Holder<MobEffect> eff = o instanceof Holder<?> h && h.value() instanceof MobEffect ? (Holder<MobEffect>) h : (o instanceof MobEffectInstance inst ? inst.getEffect() : null);
             if (eff == null) throw new SkriptException("Expected a potion effect, got " + Types.str(o));
             int amp = (int) Mc.num(a[1], c, 1) - 1;
             int dur = a[3] == null ? 600 : (int) Mc.ticksOf(a[3].one(c), 0);
-            for (Entity e : Mc.entities(a[2], c)) if (e instanceof LivingEntity l) l.addEffect(new MobEffectInstance(eff, dur, Math.max(0, amp)));
+            java.util.List<Entity> targets;
+            if (a[2] == null) {
+                Object d = c.get("player"); if (d == null) d = c.get("sender");
+                targets = (d instanceof LivingEntity l) ? java.util.List.of(l) : java.util.List.of();
+            } else targets = Mc.entities(a[2], c);
+            for (Entity e : targets) if (e instanceof LivingEntity l) l.addEffect(new MobEffectInstance(eff, dur, Math.max(0, amp)));
         });
         effect("apply instant damage %number% to [the ]victim", (c, a) -> {
             Object victim = c.get("victim");
@@ -443,7 +449,11 @@ public final class McEffects {
                 Mc.server.getPlayerList().broadcastSystemMessage(Mc.text("<" + Mc.name(p) + "> " + message), false);
         });
         effect("make %players% execute command %string%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) Mc.runCommand(p, Mc.str(a[1], c)); });
-        effect("give %number% (xp|experience) to %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[1], c)) p.giveExperiencePoints((int) Mc.num(a[0], c, 0)); });
+        effect("give %number% (xp|experience)[ to %players%]", (c, a) -> {
+            java.util.List<ServerPlayer> ps = (a[1] == null) ? java.util.List.of() : Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            for (ServerPlayer p : ps) p.giveExperiencePoints((int) Mc.num(a[0], c, 0));
+        });
         effect("clear chat of %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) for (int i = 0; i < 100; i++) p.sendSystemMessage(Component.empty()); });
         effect("op %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) Mc.runCommand(Mc.CONSOLE, "op " + Mc.name(p)); });
         effect("deop %players%", (c, a) -> { for (ServerPlayer p : Mc.players(a[0], c)) Mc.runCommand(Mc.CONSOLE, "deop " + Mc.name(p)); });
