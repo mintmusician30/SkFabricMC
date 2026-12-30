@@ -286,13 +286,13 @@ public final class CoreSyntax {
         Syntax.expr("word %number% of %string%", a -> Expr.fn(c -> { String[] words = s(a[1], c).trim().isEmpty() ? new String[0] : s(a[1], c).trim().split("\\s+"); int i = (int) n(a[0], c) - 1; return i >= 0 && i < words.length ? words[i] : null; }));
 
         // ---- syntax set: additional conditions ----
-        Syntax.cond("%number% is an integer", (c, a) -> Double.isFinite(n(a[0], c)) && n(a[0], c) == Math.rint(n(a[0], c)));
-        Syntax.cond("%number% is not an integer", (c, a) -> !Double.isFinite(n(a[0], c)) || n(a[0], c) != Math.rint(n(a[0], c)));
+        Syntax.cond("%number% is (a|an) integer", (c, a) -> Double.isFinite(n(a[0], c)) && n(a[0], c) == Math.rint(n(a[0], c)));
+        Syntax.cond("%number% is not (a|an) integer", (c, a) -> !Double.isFinite(n(a[0], c)) || n(a[0], c) != Math.rint(n(a[0], c)));
         Syntax.cond("%number% is divisible by %number%", (c, a) -> { double d = n(a[1], c); return d != 0 && n(a[0], c) % d == 0; });
         Syntax.cond("%string% contains (case sensitive|exactly) %string%", (c, a) -> s(a[0], c).contains(s(a[1], c)));
         Syntax.cond("%string% is alphanumeric", (c, a) -> !s(a[0], c).isEmpty() && s(a[0], c).codePoints().allMatch(Character::isLetterOrDigit));
         Syntax.cond("%string% is numeric", (c, a) -> { try { Double.parseDouble(s(a[0], c).trim()); return true; } catch (NumberFormatException ex) { return false; } });
-        Syntax.cond("%string% is a valid regular expression", (c, a) -> { try { Pattern.compile(s(a[0], c)); return true; } catch (PatternSyntaxException ex) { return false; } });
+        Syntax.cond("%string% is (a|an) valid regular expression", (c, a) -> { try { Pattern.compile(s(a[0], c)); return true; } catch (PatternSyntaxException ex) { return false; } });
 
         // ---- syntax set: additional effects ----
         Syntax.effect("toggle %objects%", (c, a) -> {

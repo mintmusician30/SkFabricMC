@@ -107,10 +107,10 @@ public final class PumpkinBatch15Minecraft {
         });
 
         // ---------------- 148: spawned by a mob spawner ----------------
-        cond("%entities% (is|are) from a [mob] spawner", (c, a) -> fromSpawner(a[0], c, true));
-        cond("%entities% (isn't|aren't|is not|are not) from a [mob] spawner", (c, a) -> fromSpawner(a[0], c, false));
-        cond("%entities% (was|were) spawned (from|by) a [mob] spawner", (c, a) -> fromSpawner(a[0], c, true));
-        cond("%entities% (wasn't|weren't|was not|were not) spawned (from|by) a [mob] spawner", (c, a) -> fromSpawner(a[0], c, false));
+        cond("%entities% (is|are) from (a|an) [mob] spawner", (c, a) -> fromSpawner(a[0], c, true));
+        cond("%entities% (isn't|aren't|is not|are not) from (a|an) [mob] spawner", (c, a) -> fromSpawner(a[0], c, false));
+        cond("%entities% (was|were) spawned (from|by) (a|an) [mob] spawner", (c, a) -> fromSpawner(a[0], c, true));
+        cond("%entities% (wasn't|weren't|was not|were not) spawned (from|by) (a|an) [mob] spawner", (c, a) -> fromSpawner(a[0], c, false));
 
         // ---------------- 122: preferred tool ----------------
         cond("%itemtypes% (is|are) [the|a] preferred tool[s] (for|of) %objects%", (c, a) -> preferred(a[0], a[1], c, true));

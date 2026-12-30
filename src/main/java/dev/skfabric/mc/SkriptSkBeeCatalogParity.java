@@ -481,8 +481,8 @@ public final class SkriptSkBeeCatalogParity {
         });
         // `transform/map` is implemented as a parser statement in PumpkinBatch13; keep its exact wording in the inventory without a no-op handler.
         Syntax.catalogOnly("(transform|map) %~objects% (using|with) <.+>");
-        effectDetailed("case %objects% -> <.+>", (c, a, source) -> { throw new SkriptException("Inline case effects can only be used inside a switch section"); });
-        effectDetailed("default -> <.+>", (c, a, source) -> { throw new SkriptException("Inline default effects can only be used inside a switch section"); });
+        effectDetailed("case %objects% -> <.+>", (c, a, source) -> { throw new SkriptException("Inline case effects can only be used inside (a|an) switch section"); });
+        effectDetailed("default -> <.+>", (c, a, source) -> { throw new SkriptException("Inline default effects can only be used inside (a|an) switch section"); });
 
         // ---- entity lists/snapshots/world helpers
         exprDetailed("[(all [[of] the]|the)] %*entitydatas% [(in|of) (world[s] %-worlds%|1:%-worlds/chunks%)]", (a, source) -> {

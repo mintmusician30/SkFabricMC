@@ -53,7 +53,7 @@ public final class ExtraMathExpressions {
         Syntax.expr("reciprocal of %number%", a -> Expr.fn(c -> 1.0/n(a[0],c)));
         Syntax.expr("%number% to the power of %number%", a -> Expr.fn(c -> Math.pow(n(a[0],c),n(a[1],c))));
         Syntax.expr("remainder of %number% divided by %number%", a -> Expr.fn(c -> n(a[1],c)==0?Double.NaN:n(a[0],c)%n(a[1],c)));
-        Syntax.expr("%number% as a percentage of %number%", a -> Expr.fn(c -> n(a[1],c)==0?Double.NaN:n(a[0],c)/n(a[1],c)*100));
+        Syntax.expr("%number% as (a|an) percentage of %number%", a -> Expr.fn(c -> n(a[1],c)==0?Double.NaN:n(a[0],c)/n(a[1],c)*100));
         Syntax.expr("percentage increase from %number% to %number%", a -> Expr.fn(c -> n(a[0],c)==0?Double.NaN:(n(a[1],c)-n(a[0],c))/Math.abs(n(a[0],c))*100));
         Syntax.expr("percentage decrease from %number% to %number%", a -> Expr.fn(c -> n(a[0],c)==0?Double.NaN:(n(a[0],c)-n(a[1],c))/Math.abs(n(a[0],c))*100));
         Syntax.expr("distance between numbers %number% and %number%", a -> Expr.fn(c -> Math.abs(n(a[0],c)-n(a[1],c))));
