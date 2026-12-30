@@ -144,15 +144,19 @@ public final class McEffects {
         });
 
         // =============================================================== messaging & UI
-        effect("send action bar %string% to %players%", (c, a) -> {
+        effect("send action bar %string%[ to %players%]", (c, a) -> {
             Component t = Mc.text(Mc.str(a[0], c));
-            for (ServerPlayer p : Mc.players(a[1], c)) p.connection.send(new ClientboundSetActionBarTextPacket(t));
+            java.util.List<ServerPlayer> ps = (a[1] == null) ? java.util.List.of() : Mc.players(a[1], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            for (ServerPlayer p : ps) p.connection.send(new ClientboundSetActionBarTextPacket(t));
         });
-        effect("send title %string%[ with subtitle %string%] to %players%[ for %timespan%][ with fadein %timespan%][ and fadeout %timespan%]", (c, a) -> {
+        effect("send title %string%[ with subtitle %string%][ to %players%][ for %timespan%][ with fadein %timespan%][ and fadeout %timespan%]", (c, a) -> {
             int stay = a[3] == null ? 70 : (int) Mc.ticksOf(a[3].one(c), 0);
             int in = a[4] == null ? 10 : (int) Mc.ticksOf(a[4].one(c), 0);
             int out = a[5] == null ? 20 : (int) Mc.ticksOf(a[5].one(c), 0);
-            for (ServerPlayer p : Mc.players(a[2], c)) {
+            java.util.List<ServerPlayer> ps = Mc.players(a[2], c);
+            if (ps.isEmpty()) { Object d = c.get("player"); if (d == null) d = c.get("sender"); if (d instanceof ServerPlayer sp) ps = java.util.List.of(sp); }
+            for (ServerPlayer p : ps) {
                 p.connection.send(new ClientboundSetTitlesAnimationPacket(in, stay, out));
                 p.connection.send(new ClientboundSetTitleTextPacket(SkriptTextComponentParity.compose(a[0].all(c))));
                 if (a[1] != null) p.connection.send(new ClientboundSetSubtitleTextPacket(SkriptTextComponentParity.compose(a[1].all(c))));
@@ -517,7 +521,8 @@ public final class McEffects {
                     p.connection.send(new ClientboundSoundPacket(holder, SoundSource.MASTER, l.x(), l.y(), l.z(), vol, pitch, p.getRandom().nextLong()));
                 }
             } else {
-                Loc l = a[1] != null ? Mc.needLoc(a[1], c) : Mc.locOf(c.get("player"));
+                Object _d = c.get("player"); if (_d == null) _d = c.get("sender");
+                Loc l = a[1] != null ? Mc.needLoc(a[1], c) : Mc.locOf(_d);
                 if (l != null) l.level().playSound(null, l.x(), l.y(), l.z(), snd, SoundSource.MASTER, vol, pitch);
             }
         });

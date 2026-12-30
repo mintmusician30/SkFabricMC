@@ -430,11 +430,11 @@ public final class SkMod implements ModInitializer {
                 Matcher in = inner.matcher(msg);
                 if (in.matches()) { line = Integer.parseInt(in.group(1)); msg = in.group(2); }
             }
-            if (file != null && line > 0) tell(src, "&cLine " + line + ": &7(" + file + ")");
-            else if (file != null) tell(src, "&cLine: &7(" + file + ")");
-            for (String part : msg.split("\\n", -1)) tell(src, "&e    " + part);
+            if (file != null && line > 0) tell(src, "&c'" + file + "', line " + line + ": &7" + msg);
+            else if (file != null) tell(src, "&c'" + file + "': &7" + msg);
+            else tell(src, "&c" + msg);
             String source = file == null || line < 1 ? null : sourceLine(file, line);
-            if (source != null && !source.isBlank()) tell(src, "&6    Line: &e" + source);
+            if (source != null && !source.isBlank()) tell(src, "&7    " + source);
         }
     }
     private static String sourceLine(String file, int line) {
