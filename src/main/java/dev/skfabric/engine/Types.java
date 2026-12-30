@@ -199,7 +199,19 @@ public final class Types {
             "(\\d+(?:\\.\\d+)?)\\s*(ticks?|seconds?|secs?|minutes?|mins?|hours?|days?|t|s|m|h|d)\\b", Pattern.CASE_INSENSITIVE);
 
     public static Timespan timespan(String s) {
-        String t = s.replaceAll("(?i)\\band\\b|,", " ").trim().replaceFirst("(?i)^an?\\s+", "1 ");
+        String t = s.trim();
+        if (t.isEmpty()) return null;
+        if (t.regionMatches(true, 0, "an ", 0, 3)) t = "1 " + t.substring(3);
+        else if (t.regionMatches(true, 0, "a ", 0, 2)) t = "1 " + t.substring(2);
+        else if (!Character.isDigit(t.charAt(0))) return null;
+        // Normalize commas and standalone "and" without regex (regex replaceAll could backtrack on long text).
+        StringBuilder norm = new StringBuilder();
+        for (String tok : t.replace(',', ' ').trim().split("\\s+")) {
+            if (tok.isEmpty() || tok.equalsIgnoreCase("and")) continue;
+            if (norm.length() > 0) norm.append(' ');
+            norm.append(tok);
+        }
+        t = norm.toString();
         if (t.isEmpty() || !Character.isDigit(t.charAt(0))) return null;
         Matcher m = TS.matcher(t);
         int pos = 0; double ticks = 0;

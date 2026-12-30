@@ -276,18 +276,43 @@ public final class SkMod implements ModInitializer {
     static void registerScriptCommands() {
         if (Mc.server == null) return;
         CommandDispatcher<CommandSourceStack> d = Mc.server.getCommands().getDispatcher();
-        boolean added = false;
+        boolean changed = false;
+        for (String label : new ArrayList<>(REGISTERED)) {
+            if (!Bus.COMMANDS.containsKey(label)) {
+                removeScriptCommand(d, label);
+                REGISTERED.remove(label);
+                changed = true;
+            }
+        }
         for (String label : Bus.COMMANDS.keySet()) {
             if (label.equals("skript") || label.equals("sk")) { LOG.warn("Script command '/{}' conflicts with a built-in command and was skipped", label); continue; }
-            if (!REGISTERED.add(label)) continue;      // Brigadier nodes can't be cleanly removed; the table behind them is swapped on reload
+            if (!REGISTERED.add(label)) continue;
             d.register(Commands.literal(label)
                     .executes(ctx -> runScriptCommand(ctx, label, ""))
                     .then(Commands.argument("args", StringArgumentType.greedyString())
                             .suggests(argSuggestions(label))
                             .executes(ctx -> runScriptCommand(ctx, label, StringArgumentType.getString(ctx, "args")))));
-            added = true;
+            changed = true;
         }
-        if (added) for (ServerPlayer p : Mc.online()) Mc.server.getCommands().sendCommands(p);
+        // Always send the updated command tree when commands were added or removed, so clients
+        // drop tab-complete entries of deleted script commands without relogging.
+        if (changed) for (ServerPlayer p : Mc.online()) Mc.server.getCommands().sendCommands(p);
+    }
+
+    private static void removeScriptCommand(CommandDispatcher<CommandSourceStack> d, String label) {
+        try {
+            for (String fieldName : new String[]{"children", "literals", "arguments"}) {
+                java.lang.reflect.Field f = com.mojang.brigadier.tree.CommandNode.class.getDeclaredField(fieldName);
+                f.setAccessible(true);
+                Object value = f.get(d.getRoot());
+                if (value instanceof java.util.Map<?, ?> map) {
+                    map.remove(label);
+                    map.remove(label.toLowerCase(Locale.ROOT));
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.warn("Couldn't remove script command '/{}' from the command dispatcher: {}", label, e.getMessage());
+        }
     }
 
     static int runScriptCommand(CommandContext<CommandSourceStack> ctx, String label, String raw) {

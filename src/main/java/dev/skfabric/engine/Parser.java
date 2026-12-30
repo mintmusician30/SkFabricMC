@@ -530,10 +530,29 @@ public final class Parser {
             }
         }
         if (starts(s, "not ")) return cond(s.substring(4)).negate();
+        // Only boolean-ish bare values (for example `{_flag}` or `true`) are valid conditions. Parsing as
+        // "object" would accept any unresolved line (such as an unknown effect) as a string literal,
+        // which then evaluated as false and silently stopped the trigger. Do not run every expression
+        // pattern on arbitrary long text: some patterns backtrack badly on unknown statements.
+        String t = s.trim();
+        if (t.equalsIgnoreCase("true")) return c -> true;
+        if (t.equalsIgnoreCase("false")) return c -> false;
         Expr bare = null;
-        try { bare = tryExpr(s, "object"); } catch (SkriptException ignored) { }
+        if (t.startsWith("{") && t.endsWith("}") && braceBalanced(t)) {
+            try { bare = var(t); } catch (SkriptException ignored) { }
+        } else if (t.length() <= 64 && !looksLikeConditionStatement(t)) {
+            try { bare = tryExpr(t, "boolean"); } catch (SkriptException ignored) { }
+        }
         if (bare != null) { final Expr be = bare; return c -> Boolean.TRUE.equals(be.one(c)); }
         throw new SkriptException("Can't understand this condition: " + s);
+    }
+
+    /** Text that uses condition words must be parsed by a condition pattern; do not pass it to expression patterns as a bare value. */
+    private static boolean looksLikeConditionStatement(String t) {
+        String low = " " + t.toLowerCase(Locale.ROOT) + " ";
+        for (String w : new String[]{" doesn't ", " don't ", " does not ", " do not ", " has ", " have ", " contains ", " contain ", " cannot ", " can not "})
+            if (low.contains(w)) return true;
+        return false;
     }
 
     private Predicate<Ctx> splitOnConjunction(String s) {
