@@ -53,9 +53,6 @@ public final class SkMod implements ModInitializer {
             if (Config.enableErrorLogging) { LOG.error(m); if (e != null && !(e instanceof SkriptException)) LOG.error("", e); }
         };
 
-        // Diagnostic: -Dskf.trace=1 logs which expression/effect pattern parsed each line.
-        if (System.getProperty("skf.trace") != null) Syntax.trace = x -> System.out.println("[SKTRACE] " + x);
-
         // order matters: first registered match wins
         CoreSyntax.registerBasics();
         McTypes.register();
@@ -150,6 +147,7 @@ public final class SkMod implements ModInitializer {
         Batch3Minecraft.register();
         SkriptGapFillSyntax.register();
         SkriptSkBeeCatalogParity.register();
+        SkriptYamlVirtualParity.register();
         PumpkinFinalMinecraft.hooks();
         // wordings from Skript/SkBee that already exist under a different pattern (table generated from their sources)
         SkriptPropertyPatternRegistrations.register();

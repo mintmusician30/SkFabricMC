@@ -65,7 +65,7 @@ public final class GapListSyntaxPart1 {
         }));
 
         // ---- world border sizing (diameter blocks; radius counts double)
-        expr("[the] world[ ]border of %world%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object w : a[0].all(c)) if (w instanceof ServerLevel l) o.add(l.getWorldBorder()); return o; });
+        expr("[the] world[ ]border of %worlds/players%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object w : a[0].all(c)) { if (w instanceof ServerLevel l) o.add(l.getWorldBorder()); else if (w instanceof ServerPlayer p) { WorldBorder b = EntityItemWorldGapSyntax.border(p); if (b != null) o.add(b); } } return o; });
         for (String verb : new String[]{"(expand|grow)", "(contract|shrink)"}) for (String unit : new String[]{"diameter", "radius"}) for (String mode : new String[]{"by", "to"}) {
             final boolean grow = verb.startsWith("(expand"), rad = unit.equals("radius"), by = mode.equals("by");
             effect(verb + " [the] " + unit + " of %worldborders% " + mode + " %number%", (c, a) -> border(a, c, grow, rad, by));

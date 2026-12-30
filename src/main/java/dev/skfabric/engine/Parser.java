@@ -466,12 +466,13 @@ public final class Parser {
                 out.add((c, nx) -> { if (!bareCond.test(c)) { c.stopped = true; return; } nx.run(); });
                 return i;
             } catch (SkriptException ignored) { /* not a condition either */ }
+
             String hint = Config.syntaxCorrectionMode.equals("off") ? "" : Syntax.suggestions("effect", t, 2).stream().findFirst().map(v -> "; closest pattern: '" + v + "'" ).orElse("");
             throw new SkriptException("Can't understand this effect: " + t + hint);
         }
-        Expr[] a = null; Syntax.Eff eff = null; SkriptException firstErr = null;
+        Expr[] a = null; Syntax.Eff eff = null; SkriptException firstErr = null; String matchedPat = null;
         for (Syntax.Hit<Syntax.Eff> h : hits) {
-            try { a = argsLenient(h.pat(), h.groups(), effectText); eff = h.fn(); var tr = Syntax.trace; if (tr != null) tr.accept("F|" + h.pat().src); break; }
+            try { a = argsLenient(h.pat(), h.groups(), effectText); eff = h.fn(); matchedPat = h.pat().src; var tr = Syntax.trace; if (tr != null) tr.accept("F|" + h.pat().src); break; }
             catch (SkriptException e) { if (firstErr == null) firstErr = e; }
         }
         { var tr = Syntax.trace; if (tr != null && eff != null) tr.accept("F|" + effectText); }
@@ -483,6 +484,7 @@ public final class Parser {
                 out.add((c, nx) -> { if (!bareCond.test(c)) { c.stopped = true; return; } nx.run(); });
                 return i;
             } catch (SkriptException ignored) { /* not a condition either */ }
+
             throw firstErr;
         }
         final Expr[] fa = a; final Syntax.Eff feff = eff; final String matchedSource = effectText;

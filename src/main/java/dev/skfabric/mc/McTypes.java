@@ -111,19 +111,7 @@ public final class McTypes {
         Types.resolver("entitydata|entitytypes|entitydatas|entities|livingentities", t -> Mc.val(BuiltInRegistries.ENTITY_TYPE, t));
         Types.resolver("directions", t -> switch (t.toLowerCase(Locale.ROOT)) {
             case "up", "down", "north", "south", "east", "west" -> t.toLowerCase(Locale.ROOT); default -> null; });
-        Types.resolver("blockdata|blockdatas", t -> {
-            List<String> aliasTargets = Aliases.resolveBlock(t);
-            if (!aliasTargets.isEmpty()) {
-                for (String target : aliasTargets) {
-                    net.minecraft.world.level.block.Block b = Mc.val(BuiltInRegistries.BLOCK, target);
-                    if (b != null) { var st = b.defaultBlockState(); Mc.noteBlockAlias(st, t); return st; }
-                    Item item = Mc.itemOf(Mc.parseItem(target));
-                    if (item instanceof net.minecraft.world.item.BlockItem bi) { var st = bi.getBlock().defaultBlockState(); Mc.noteBlockAlias(st, t); return st; }
-                }
-            }
-            Item item = Mc.itemOf(Mc.parseItem(t));
-            return item instanceof net.minecraft.world.item.BlockItem bi ? bi.getBlock().defaultBlockState() : null;
-        });
+        Types.resolver("blockdata|blockdatas", McTypes::parseBlockState);
 
         // ---------------- stringifiers / keyers
         Types.stringifier(o -> o instanceof Entity e ? Mc.name(e) : null);
@@ -165,7 +153,8 @@ public final class McTypes {
                             else if (o instanceof ItemStack s) { if (v == null) s.remove(DataComponents.CUSTOM_NAME); else s.set(DataComponents.CUSTOM_NAME, Mc.text(Types.str(v))); } });
         Props.def("display name|displayname", o -> o instanceof ServerPlayer p ? p.getDisplayName().getString() : null,
                 (o, v) -> { if (o instanceof ServerPlayer p) p.setCustomName(v == null ? null : Mc.text(Types.str(v))); });
-        Props.def("tab list name|tablist name", o -> o instanceof ServerPlayer p ? (Object) Mc.name(p) : null, null);
+        Props.def("tab list name|tablist name", o -> o instanceof ServerPlayer p ? (Object) TimespanBossbarBanSyntax.tabName(p) : null,
+                (o, v) -> { if (o instanceof ServerPlayer p) TimespanBossbarBanSyntax.setTabName(p, v == null ? null : (v instanceof Component c ? c : Mc.text(Types.str(v)))); });
         Props.def("uuid", o -> o instanceof Entity e ? e.getUUID().toString() : o instanceof Off f ? f.id().toString() : null, null);
         Props.def("ip|ip address", o -> {
             if (!(o instanceof ServerPlayer p)) return null;
@@ -220,7 +209,12 @@ public final class McTypes {
         slotProp("boots", EquipmentSlot.FEET);
 
         // inventories
-        Props.def("inventory", o -> o instanceof ServerPlayer p ? p.getInventory() : null, null);
+        Props.def("inventory", o -> {
+            if (o instanceof ServerPlayer p) return p.getInventory();
+            if (o instanceof net.minecraft.world.Container c) return c;
+            if (o instanceof Blk b) { var be = b.level().getBlockEntity(b.pos()); return be instanceof net.minecraft.world.Container c ? c : null; }
+            return null;
+        }, null);
         Props.def("ender chest|enderchest", o -> o instanceof ServerPlayer p ? p.getEnderChestInventory() : null, null);
         Props.def("size", o -> o instanceof Container c ? (Object) (double) c.getContainerSize() : null, null);
 
@@ -244,6 +238,40 @@ public final class McTypes {
         Props.def(names, o -> o instanceof LivingEntity l ? l.getItemBySlot(slot) : null,
                 (o, v) -> { if (o instanceof LivingEntity l) l.setItemSlot(slot, v == null ? ItemStack.EMPTY : Mc.stackOf(v)); });
     }
+    /** Parses a block state with optional [prop=value,...] properties, e.g. oak_stairs[facing=east,half=top]. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static net.minecraft.world.level.block.state.BlockState parseBlockState(String raw) {
+        if (raw == null) return null;
+        String t = raw.trim(); if (t.isEmpty()) return null;
+        String base = t, props = null;
+        int br = t.indexOf('[');
+        if (br >= 0 && t.endsWith("]")) { base = t.substring(0, br).trim(); props = t.substring(br + 1, t.length() - 1); }
+        net.minecraft.world.level.block.state.BlockState st = null;
+        List<String> aliasTargets = Aliases.resolveBlock(base);
+        for (String target : aliasTargets) {
+            net.minecraft.world.level.block.Block b = Mc.val(BuiltInRegistries.BLOCK, target);
+            if (b != null) { st = b.defaultBlockState(); break; }
+            try { Item item = Mc.itemOf(Mc.parseItem(target)); if (item instanceof net.minecraft.world.item.BlockItem bi) { st = bi.getBlock().defaultBlockState(); break; } } catch (RuntimeException ignored) { }
+        }
+        if (st == null) {
+            net.minecraft.world.level.block.Block b = Mc.val(BuiltInRegistries.BLOCK, base);
+            if (b != null) st = b.defaultBlockState();
+            else try { Item item = Mc.itemOf(Mc.parseItem(base)); if (item instanceof net.minecraft.world.item.BlockItem bi) st = bi.getBlock().defaultBlockState(); } catch (RuntimeException ignored) { }
+            if (st != null && !aliasTargets.isEmpty()) Mc.noteBlockAlias(st, raw);
+        }
+        if (st == null) return null;
+        if (props != null && !props.isBlank()) {
+            for (String pair : props.split(",")) {
+                String[] kv = pair.split("=", 2); if (kv.length != 2) continue;
+                var prop = st.getBlock().getStateDefinition().getProperty(kv[0].trim());
+                if (prop == null) continue;
+                Optional<?> val = prop.getValue(kv[1].trim());
+                if (val.isPresent()) st = st.setValue((net.minecraft.world.level.block.state.properties.Property) prop, (Comparable) val.get());
+            }
+        }
+        return st;
+    }
+
     /** Coerces a script value (ParticleOptions or a particle name string) to ParticleOptions. */
     public static net.minecraft.core.particles.ParticleOptions particle(Object v) {
         if (v instanceof net.minecraft.core.particles.ParticleOptions p) return p;

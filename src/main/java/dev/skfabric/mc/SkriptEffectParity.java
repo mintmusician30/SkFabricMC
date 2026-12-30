@@ -39,6 +39,14 @@ public final class SkriptEffectParity {
         effect("(cure|unpoison) %livingentities%[ (from|of) poison]", (c, a) -> { for (Entity e : Mc.entities(a[0], c)) if (e instanceof LivingEntity l) l.removeEffect(MobEffects.POISON); });
         effect("(affect|afflict) %livingentities% with %statuseffect%[ for %-timespan%]", (c, a) -> apply(a[1], a[0], a[2], c));
         effect("(apply|grant) %statuseffect% to %livingentities%[ for %-timespan%]", (c, a) -> apply(a[0], a[1], a[2], c));
+        for (String ap : new String[]{"(apply|grant) %statuseffect% [of tier] %number% to %livingentities% for %timespan%", "(apply|grant) %statuseffect% [of tier] %number% to %livingentities%"})
+            effect(ap, (c, a) -> {
+                int amp = Math.max(0, (int) Mc.num(a[1], c, 1) - 1);
+                int dur = a.length > 3 && a[3] != null ? (int) Mc.ticksOf(a[3].one(c), 0) : 600;
+                for (Object s : a[0].all(c)) if (s instanceof Holder<?> h && h.value() instanceof MobEffect) {
+                    for (Entity e : Mc.entities(a[2], c)) if (e instanceof LivingEntity l) l.addEffect(new MobEffectInstance((Holder<MobEffect>) h, dur, amp));
+                }
+            });
 
         effect("make %livingentities% [a[n]] adult", (c, a) -> age(a[0], c, false));
         effect("make %livingentities% [a[n]] (baby|child)", (c, a) -> age(a[0], c, true));

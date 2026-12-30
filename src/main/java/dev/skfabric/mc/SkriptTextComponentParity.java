@@ -133,7 +133,10 @@ public final class SkriptTextComponentParity {
                 (o, v) -> { if (o instanceof ItemStack s) { List<Component> lines = new ArrayList<>(); if (v instanceof List<?> l) for (Object x : l) lines.add(toComponent(x)); else if (v != null) lines.add(toComponent(v)); s.set(DataComponents.LORE, new ItemLore(lines)); } });
         add("component team prefix", o -> o instanceof PlayerTeam t ? t.getPlayerPrefix() : null, (o, v) -> { if (o instanceof PlayerTeam t && v != null) t.setPlayerPrefix(toComponent(v)); });
         add("component team suffix", o -> o instanceof PlayerTeam t ? t.getPlayerSuffix() : null, (o, v) -> { if (o instanceof PlayerTeam t && v != null) t.setPlayerSuffix(toComponent(v)); });
-        add("component player list name|component tab list name|component playerlist name|component tablist name", o -> o instanceof ServerPlayer p ? p.getTabListDisplayName() : null, null);
+        add("component player list name|component tab list name|component playerlist name|component tablist name", o -> o instanceof ServerPlayer p ? TimespanBossbarBanSyntax.tabName(p) : null,
+                (o, v) -> { if (o instanceof ServerPlayer p) TimespanBossbarBanSyntax.setTabName(p, v == null ? null : toComponent(v)); });
+        add("component tab list header", o -> o instanceof ServerPlayer p ? (Object) java.util.Arrays.stream(TimespanBossbarBanSyntax.TAB.getOrDefault(p.getUUID(), new Component[]{Component.empty(), Component.empty()})).findFirst().orElse(Component.empty()) : null, null);
+        add("component tab list footer", o -> o instanceof ServerPlayer p ? (Object) (TimespanBossbarBanSyntax.TAB.containsKey(p.getUUID()) ? TimespanBossbarBanSyntax.TAB.get(p.getUUID())[1] : Component.empty()) : null, null);
         add("display text component|display component", o -> o instanceof net.minecraft.world.entity.Display.TextDisplay t && Mc.tryInvoke(t, "getText") instanceof Component x ? x : null, null);
     }
 }

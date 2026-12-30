@@ -83,11 +83,11 @@ public final class RecipeSyntax {
     private static ItemStackTemplate template(Object o) {
         ItemStack s = stack(o);
         if (s == null || s.isEmpty()) throw new SkriptException("A recipe needs a non-air result");
-        return new ItemStackTemplate(s.getItem(), s.getCount());
+        return ItemStackTemplate.fromNonEmptyStack(s);
     }
     private static Object resultOf(Recipe<?> r) {
         for (Class<?> k = r.getClass(); k != null; k = k.getSuperclass())
-            for (Field f : k.getDeclaredFields()) if (f.getType() == ItemStackTemplate.class) { try { f.setAccessible(true); ItemStackTemplate t = (ItemStackTemplate) f.get(r); return new ItemStack(t.item(), t.count()); } catch (ReflectiveOperationException e) { return null; } }
+            for (Field f : k.getDeclaredFields()) if (f.getType() == ItemStackTemplate.class) { try { f.setAccessible(true); ItemStackTemplate t = (ItemStackTemplate) f.get(r); return t.create(); } catch (ReflectiveOperationException e) { return null; } }
         return null;
     }
     private static List<RecipeHolder<?>> byIds(List<Object> ids) {

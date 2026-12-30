@@ -189,7 +189,7 @@ public final class SkriptSkBeeCatalogParity {
     private static ItemStack recipeResult(Recipe<?> r) {
         for (Class<?> k = r.getClass(); k != null && k != Object.class; k = k.getSuperclass()) for (Field f : k.getDeclaredFields()) {
             try { f.setAccessible(true); Object v = f.get(r);
-                if (v instanceof ItemStackTemplate t) return new ItemStack(t.item(), t.count());
+                if (v instanceof ItemStackTemplate t) return t.create();
                 if (v instanceof ItemStack s) return s.copy();
             } catch (ReflectiveOperationException | RuntimeException ignored) {}
         }

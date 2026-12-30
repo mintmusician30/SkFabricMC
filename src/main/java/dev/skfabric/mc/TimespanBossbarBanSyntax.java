@@ -125,17 +125,49 @@ public final class TimespanBossbarBanSyntax {
         chain("color|colour", o -> o instanceof Component x && x.getStyle().getColor() != null ? x.getStyle().getColor().serialize() : null, null);
 
         // ---- tab list header/footer
-        final Map<UUID, Component[]> tab = new java.util.concurrent.ConcurrentHashMap<>();
         for (boolean footer : new boolean[]{false, true})
-            chain(footer ? "tab list footer|player list footer|tablist footer|tab list footer text|player list footer text" : "tab list header|player list header|tablist header|tab list header text|player list header text",
-                    o -> { if (!(o instanceof ServerPlayer p)) return null; var t = tab.get(p.getUUID()); return t == null ? "" : t[footer ? 1 : 0].getString(); },
-                    (o, v) -> { if (!(o instanceof ServerPlayer p)) return; var t = tab.computeIfAbsent(p.getUUID(), k -> new Component[]{Component.empty(), Component.empty()}); t[footer ? 1 : 0] = Mc.text(Types.str(v)); p.connection.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(t[0], t[1])); });
+            chain(footer ? "tab list footer|player list footer|tablist footer|tab footer|tab list footer text|player list footer text" : "tab list header|player list header|tablist header|tab header|tab list header text|player list header text",
+                    o -> { if (!(o instanceof ServerPlayer p)) return null; var t = TAB.get(p.getUUID()); return t == null ? "" : t[footer ? 1 : 0].getString(); },
+                    (o, v) -> { if (!(o instanceof ServerPlayer p)) return; var t = TAB.computeIfAbsent(p.getUUID(), k -> new Component[]{Component.empty(), Component.empty()}); t[footer ? 1 : 0] = v instanceof Component cc ? cc : Mc.text(Types.str(v)); if (p.connection != null) p.connection.send(new net.minecraft.network.protocol.game.ClientboundTabListPacket(t[0], t[1])); });
 
         // ---- execute command / ban
         effect("execute [the] %commandsenders% command[s] %strings%", (c, a) -> { for (Object who : a[0].all(c)) for (Object cmd : a[1].all(c)) Mc.runCommand(who, Types.str(cmd)); });
         effect("execute [the] command[s] %strings% [by %-commandsenders%]", (c, a) -> { List<Object> who = a[1] == null ? List.of() : a[1].all(c); for (Object cmd : a[0].all(c)) if (who.isEmpty()) Mc.runCommand(null, Types.str(cmd)); else for (Object w : who) Mc.runCommand(w, Types.str(cmd)); });
         effectDetailed("ban [kick:and kick] %strings/offlineplayers% [(by reason of|because [of]|on account of|due to) %-string%] [for %-timespan%]", (c, a, src) -> ban(c, a, src, false));
         effectDetailed("ban [kick:and kick] %players% by IP [(by reason of|because [of]|on account of|due to) %-string%] [for %-timespan%]", (c, a, src) -> ban(c, a, src, true));
+    }
+
+    static final Map<UUID, Component[]> TAB = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Component> TAB_NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static Component tabName(ServerPlayer p) {
+        Component c = TAB_NAMES.get(p.getUUID());
+        if (c != null) return c;
+        Component base = p.getTabListDisplayName();
+        return base != null ? base : Mc.text(Mc.name(p));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void setTabName(ServerPlayer p, Component name) {
+        if (p == null) return;
+        if (name == null) TAB_NAMES.remove(p.getUUID()); else TAB_NAMES.put(p.getUUID(), name);
+        try {
+            var type = net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.class;
+            var pkt = new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, p);
+            var f = type.getDeclaredField("entries"); f.setAccessible(true);
+            var old = (List<net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry>) f.get(pkt);
+            if (old != null && !old.isEmpty()) {
+                var e = old.get(0);
+                var ne = new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(e.profileId(), e.profile(), e.listed(), e.latency(), e.gameMode(), name, e.showHat(), e.listOrder(), e.chatSession());
+                f.set(pkt, List.of(ne));
+            }
+            for (ServerPlayer viewer : Mc.online()) if (viewer.connection != null) viewer.connection.send(pkt);
+        } catch (Throwable t) {
+            try {
+                var pkt = new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME, p);
+                for (ServerPlayer viewer : Mc.online()) if (viewer.connection != null) viewer.connection.send(pkt);
+            } catch (Throwable ignored) { }
+        }
     }
 
     private static void ban(Ctx c, Expr[] a, String src, boolean ip) {

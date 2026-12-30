@@ -118,11 +118,75 @@ public final class SkriptTextExtraParity {
         return b.toString();
     }
 
-    /** Parses the common MiniMessage tags: colours, #hex, decorations, reset, br, click, hover, insertion. Unknown tags stay as text. */
-    public static MutableComponent parseMini(String in) {
-        in = legacyToTags(in);
-        MutableComponent out = Component.empty();
-        List<Style> stack = new ArrayList<>(); stack.add(Style.EMPTY);
+    private record Seg(String text, Style style) {}
+
+    private static int[] findMatchingClose(String s, int from, String name) {
+        int depth = 0, i = from;
+        while (true) {
+            int[] t = nextTag(s, i); if (t == null) return null;
+            String inner = s.substring(t[0] + 1, t[1] - 1); boolean close = inner.startsWith("/"); if (close) inner = inner.substring(1);
+            List<String> a = args(inner); String n = a.get(0).toLowerCase(Locale.ROOT);
+            if (n.equals(name)) {
+                if (close) { if (depth == 0) return t; depth--; }
+                else if (!inner.endsWith("/")) depth++;
+            }
+            i = t[1];
+        }
+    }
+
+    private static int[] gradientColors(List<String> a) {
+        List<Integer> cs = new ArrayList<>();
+        for (int i = 1; i < a.size(); i++) {
+            String raw = a.get(i).trim();
+            if (i == a.size() - 1 && i > 1 && raw.matches("-?\\d+(\\.\\d+)?")) break;
+            TextColor tc = colorOf(raw); if (tc == null) continue; cs.add(tc.getValue());
+        }
+        if (cs.size() == 1) cs.add(cs.get(0));
+        int[] out = new int[cs.size()]; for (int i = 0; i < out.length; i++) out[i] = cs.get(i);
+        return out.length == 0 ? null : out;
+    }
+
+    private static double gradientPhase(List<String> a) {
+        if (a.size() < 2) return 0;
+        String last = a.get(a.size() - 1).trim();
+        if (a.size() >= 3 && last.matches("-?\\d+(\\.\\d+)?")) { try { return Double.parseDouble(last); } catch (NumberFormatException ignored) { } }
+        return 0;
+    }
+
+    private static int[] rainbowColors(Object unused, List<Seg> segs) {
+        return new int[]{0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5555FF, 0xFF55FF};
+    }
+
+    private static List<Seg> applyGradient(List<Seg> segs, int[] colors, double phase) {
+        int total = 0; for (Seg s : segs) total += s.text().length();
+        List<Seg> out = new ArrayList<>();
+        int idx = 0; double ph = phase % 1.0; if (ph < 0) ph += 1.0;
+        for (Seg seg : segs) {
+            Style st = seg.style();
+            StringBuilder run = new StringBuilder(); int runColor = -1;
+            for (int k = 0; k < seg.text().length(); k++) {
+                char ch = seg.text().charAt(k);
+                double t = total <= 1 ? 0 : (double) idx / (total - 1);
+                double u = (t + ph) % 1.0; if (u < 0) u += 1.0;
+                double pos = u * (colors.length - 1);
+                int i0 = (int) Math.floor(pos); if (i0 >= colors.length - 1) i0 = colors.length - 2; if (i0 < 0) i0 = 0;
+                double f = pos - i0;
+                int c1 = colors[i0], c2 = colors[Math.min(i0 + 1, colors.length - 1)];
+                int r = (int) Math.round(((c1 >> 16) & 255) * (1 - f) + ((c2 >> 16) & 255) * f);
+                int g = (int) Math.round(((c1 >> 8) & 255) * (1 - f) + ((c2 >> 8) & 255) * f);
+                int b = (int) Math.round((c1 & 255) * (1 - f) + (c2 & 255) * f);
+                int rgb = (r << 16) | (g << 8) | b;
+                if (runColor != -1 && rgb != runColor) { out.add(new Seg(run.toString(), st.withColor(TextColor.fromRgb(runColor)))); run.setLength(0); }
+                runColor = rgb; run.append(ch); idx++;
+            }
+            if (run.length() > 0) out.add(new Seg(run.toString(), st.withColor(TextColor.fromRgb(runColor))));
+        }
+        return out;
+    }
+
+    private static List<Seg> parseSegs(String in, Style base) {
+        List<Seg> out = new ArrayList<>();
+        List<Style> stack = new ArrayList<>(); stack.add(base);
         List<String> names = new ArrayList<>(); names.add("");
         int pos = 0, from = 0;
         while (true) {
@@ -131,16 +195,33 @@ public final class SkriptTextExtraParity {
             String inner = raw.substring(1, raw.length() - 1); boolean close = inner.startsWith("/"); if (close) inner = inner.substring(1);
             List<String> a = args(inner); String name = a.get(0).toLowerCase(Locale.ROOT);
             String text = in.substring(pos, t[0]);
-            if (!text.isEmpty()) out.append(Component.literal(text).withStyle(stack.get(stack.size() - 1)));
+            if (!text.isEmpty()) out.add(new Seg(text, stack.get(stack.size() - 1)));
             pos = t[1];
             if (close) { for (int i = names.size() - 1; i > 0; i--) if (names.get(i).equals(name) || (name.equals("c") && names.get(i).equals("color"))) { while (names.size() > i) { names.remove(names.size() - 1); stack.remove(stack.size() - 1); } break; } continue; }
-            if (name.equals("br") || name.equals("newline")) { out.append(Component.literal("\n").withStyle(stack.get(stack.size() - 1))); continue; }
+            if (name.equals("br") || name.equals("newline")) { out.add(new Seg("\n", stack.get(stack.size() - 1))); continue; }
             if (name.equals("reset")) { stack.subList(1, stack.size()).clear(); names.subList(1, names.size()).clear(); continue; }
-            Style base = stack.get(stack.size() - 1); Style next = apply(base, name, a);
-            if (next == null) { out.append(Component.literal(raw).withStyle(base)); continue; }
+            if (name.equals("gradient") || name.equals("rainbow")) {
+                int[] cl = findMatchingClose(in, t[1], name);
+                if (cl != null) {
+                    List<Seg> innerSegs = parseSegs(in.substring(t[1], cl[0]), stack.get(stack.size() - 1));
+                    int[] colors = name.equals("rainbow") ? rainbowColors(null, innerSegs) : gradientColors(a);
+                    if (colors != null && colors.length > 0) out.addAll(applyGradient(innerSegs, colors, gradientPhase(a)));
+                    else out.addAll(innerSegs);
+                    pos = cl[1]; from = pos; continue;
+                }
+            }
+            Style b = stack.get(stack.size() - 1); Style next = apply(b, name, a);
+            if (next == null) { out.add(new Seg(raw, b)); continue; }
             stack.add(next); names.add(name.startsWith("#") ? "color" : name);
         }
-        if (pos < in.length()) out.append(Component.literal(in.substring(pos)).withStyle(stack.get(stack.size() - 1)));
+        if (pos < in.length()) out.add(new Seg(in.substring(pos), stack.get(stack.size() - 1)));
+        return out;
+    }
+
+    /** Parses the common MiniMessage tags: colours, #hex, gradients, rainbow, decorations, reset, br, click, hover, insertion. Unknown tags stay as text. */
+    public static MutableComponent parseMini(String in) {
+        MutableComponent out = Component.empty();
+        for (Seg seg : parseSegs(legacyToTags(in), Style.EMPTY)) out.append(Component.literal(seg.text()).withStyle(seg.style()));
         return out;
     }
 

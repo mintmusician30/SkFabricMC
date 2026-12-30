@@ -64,6 +64,7 @@ public final class Mc {
 
     /** "overworld" from "ResourceKey[minecraft:dimension / minecraft:overworld]" - avoids relying on accessor names. */
     public static String worldName(ServerLevel l) {
+        if (l == null) return "unknown";
         Matcher m = Pattern.compile("/\\s*(?:[\\w.-]+:)?([^\\]\\s]+)\\]").matcher(String.valueOf(l.dimension()));
         return m.find() ? m.group(1) : "unknown";
     }

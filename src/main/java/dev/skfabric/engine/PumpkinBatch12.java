@@ -49,6 +49,25 @@ public final class PumpkinBatch12 {
                 else throw new SkriptException("Metadata can be set, added to or deleted");
             }
         });
+        Syntax.expr("metadata [(value|tag)[s]] %strings% of %metadataholders%", a -> new Expr() {
+            public List<Object> all(Ctx c) {
+                List<Object> out = new ArrayList<>();
+                for (Object h : a[1].all(c)) for (Object k : a[0].all(c)) { Object v = getMeta(h, Types.str(k)); if (v != null) out.add(v); }
+                return out;
+            }
+            public boolean changeable() { return true; }
+            public void change(Ctx c, Mode m, List<Object> v) {
+                Object value = v.isEmpty() ? null : v.get(0);
+                for (Object h : a[1].all(c)) for (Object k : a[0].all(c)) {
+                    String key = Types.str(k); if (key == null) continue;
+                    if (m == Mode.DELETE || value == null) setMeta(h, key, null);
+                    else if (m == Mode.SET) setMeta(h, key, value);
+                    else if (m == Mode.ADD) setMeta(h, key, Types.add(getMeta(h, key), value));
+                    else if (m == Mode.REMOVE) setMeta(h, key, Types.sub(getMeta(h, key), value));
+                    else throw new SkriptException("Metadata can be set, added to or deleted");
+                }
+            }
+        });
         Syntax.cond("%objects% (has|have) metadata [(value|tag)[s]] %strings%", (c, a) -> hasAll(a[0], a[1], c, true));
         Syntax.cond("%objects% (doesn't|does not|do not|don't) have metadata [(value|tag)[s]] %strings%", (c, a) -> hasAll(a[0], a[1], c, false));
 

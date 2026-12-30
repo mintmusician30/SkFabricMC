@@ -239,7 +239,7 @@ public final class PumpkinContextExpressions {
     }
     /** Event-value stubs; called from CoreSyntax.registerFallbacks() after every Minecraft-layer registration. */
     public static void registerLate() {
-        for (Entry entry : ENTRIES) if (LATE.contains(entry.group())) Syntax.expr(entry.pattern(), args -> make(entry.group(), entry.pattern(), args));
+        for (Entry entry : ENTRIES) if (LATE.contains(entry.group()) && entry.group() != 273) Syntax.expr(entry.pattern(), args -> make(entry.group(), entry.pattern(), args));
     }
 
     private static Expr make(int group, String pattern, Expr[] a) {

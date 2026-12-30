@@ -395,8 +395,12 @@ public final class SkriptPropertyPatternRegistrations {
         safeReg("%bounds%'[s] bound (0:center|(1:greater|2:lesser) corner)", 0, "center");
         safeReg("[the] component team (prefix|1:suffix) of %teams%", 0, "component team prefix", "team prefix");
         safeReg("%teams%'[s] component team (prefix|1:suffix)", 0, "component team prefix", "team prefix");
-        safeReg("[the] component (player|tab)[ ]list (name|:header|:footer) of %players%", 0, "tab list name", "name");
-        safeReg("%players%'[s] component (player|tab)[ ]list (name|:header|:footer)", 0, "tab list name", "name");
+        safeReg("[the] component (player|tab)[ ]list name of %players%", 0, "tab list name", "name");
+        safeReg("%players%'[s] component (player|tab)[ ]list name", 0, "tab list name", "name");
+        safeReg("[the] component (player|tab)[ ]list (header|:header) of %players%", 0, "tab list header");
+        safeReg("%players%'[s] component (player|tab)[ ]list (header|:header)", 0, "tab list header");
+        safeReg("[the] component (player|tab)[ ]list (footer|:footer) of %players%", 0, "tab list footer");
+        safeReg("%players%'[s] component (player|tab)[ ]list (footer|:footer)", 0, "tab list footer");
         safeReg("[the] component (:item|(custom|display)) name of %itemstacks/itemtypes/slots%", 0, "display name", "name");
         safeReg("%itemstacks/itemtypes/slots%'[s] component (:item|(custom|display)) name", 0, "display name", "name");
         safeReg("[the] component inventory (name|title) of %inventories%", 0, "inventory", "name");

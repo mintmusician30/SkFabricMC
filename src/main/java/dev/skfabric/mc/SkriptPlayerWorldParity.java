@@ -67,7 +67,7 @@ public final class SkriptPlayerWorldParity {
             return cs != null && Mc.tryInvoke(cs, "downfall") instanceof Float f ? (Object) (double) f : null; }, null);
         add("debug info|debug information", o -> o == null ? null : o.getClass().getSimpleName() + ": " + Types.str(o), null);
         add("block data|blockdata", o -> o instanceof Blk b ? b.level().getBlockState(b.pos()) : o instanceof net.minecraft.world.entity.Display.BlockDisplay d ? Mc.tryInvoke(d, "getBlockState") : o instanceof net.minecraft.world.entity.item.FallingBlockEntity f ? f.getBlockState() : null,
-                (o, v) -> { if (o instanceof Blk b && v instanceof BlockState st) b.level().setBlock(b.pos(), st, 3); });
+                (o, v) -> { if (o instanceof Blk b) { BlockState st = v instanceof BlockState bs ? bs : (v instanceof String s ? McTypes.parseBlockState(s) : null); if (st == null) throw new SkriptException("'" + Types.str(v) + "' is not a block data"); b.level().setBlock(b.pos(), st, 3); } });
         add("horizontal facing|facing", o -> {
             if (o instanceof Entity e) return e.getDirection().getName();
             if (o instanceof Blk b) { BlockState s = b.level().getBlockState(b.pos()); if (s.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) return s.getValue(BlockStateProperties.HORIZONTAL_FACING).getName(); if (s.hasProperty(BlockStateProperties.FACING)) return s.getValue(BlockStateProperties.FACING).getName(); }

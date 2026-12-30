@@ -454,7 +454,9 @@ public final class McEffects {
             if (vol > 1_000_000) throw new SkriptException("Refusing to set " + vol + " blocks in one go (limit 1,000,000)");
             for (BlockPos bp : BlockPos.betweenClosed(p1.pos(), p2.pos())) p1.level().setBlock(bp, st, 3);
         });
-        effect("set block at %location% to %itemtype%", (c, a) -> { Loc l = Mc.needLoc(a[0], c); l.level().setBlock(l.pos(), blockState(a[1].one(c)), 3); });
+        effect("set block at %location% to %itemtype/blockdata%", (c, a) -> { Loc l = Mc.needLoc(a[0], c); l.level().setBlock(l.pos(), blockState(a[1].one(c)), 3); });
+        for (String bp : new String[]{"set block[ ](data|state) of %blocks% to %blockdata%", "set %blocks%'[s] block[ ](data|state) to %blockdata%"})
+            effect(bp, (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof Blk b) b.level().setBlock(b.pos(), blockState(a[1].one(c)), 3); });
         effect("break block at %location%[ naturally][ using %itemstack%]", (c, a) -> {
             Loc l = Mc.needLoc(a[0], c);
             if (a[1] != null) { BlockState st = l.level().getBlockState(l.pos()); Block.dropResources(st, l.level(), l.pos(), l.level().getBlockEntity(l.pos()), null, Mc.stackOf(a[1].one(c))); l.level().removeBlock(l.pos(), false); }
@@ -488,6 +490,16 @@ public final class McEffects {
         });
         effect("save %worlds%", (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof ServerLevel w) w.save(null, true, false); });
 
+        // block / container inventory add (before the generic add-to so it wins over generic add)
+        for (String ap : new String[]{"add %itemstacks% to [the] inventory of %objects%", "add %itemstacks% to %objects%'[s] inventory"})
+            effect(ap, (c, a) -> {
+                List<Container> cs = containers(a[1], c);
+                for (Object o : a[0].all(c)) {
+                    ItemStack st = Mc.stackOf(o); if (st == null || st.isEmpty()) continue;
+                    for (Container cont : cs) give((Object) cont, st.copy());
+                }
+            });
+
         // =============================================================== audio & visuals
         // Pumpkin record 025: sound categories and both argument orders. Registered before the legacy short form below.
         String cat = "[ (in|from) (master|music|records|weather|blocks|hostile|neutral|players|ambient|voice)]";
@@ -496,13 +508,13 @@ public final class McEffects {
         effectDetailed("play sound[s] %strings%" + cat + "[ (at|with) volume %number%][ (and|at|with) pitch %number%][ (to|for) %players%][ (at|on|from) %location%]",
                 (c, a, src) -> playSounds(c, a, src, false));
         effect("play sound %string%[ at %location%][ to %players%][ with volume %number%][ and pitch %number%]", (c, a) -> {
-            SoundEvent snd = SoundEvent.createVariableRangeEvent(Mc.id(Mc.str(a[0], c)));
+            Holder<SoundEvent> holder = soundHolder(Mc.str(a[0], c)); SoundEvent snd = holder.value();
             float vol = (float) Mc.num(a[3], c, 1), pitch = (float) Mc.num(a[4], c, 1);
             if (a[2] != null) {
                 for (ServerPlayer p : Mc.players(a[2], c)) {
                     if (p.connection == null) continue;
                     Loc l = a[1] == null ? Mc.loc(p) : Mc.needLoc(a[1], c);
-                    p.connection.send(new ClientboundSoundPacket(Holder.direct(snd), SoundSource.MASTER, l.x(), l.y(), l.z(), vol, pitch, p.getRandom().nextLong()));
+                    p.connection.send(new ClientboundSoundPacket(holder, SoundSource.MASTER, l.x(), l.y(), l.z(), vol, pitch, p.getRandom().nextLong()));
                 }
             } else {
                 Loc l = a[1] != null ? Mc.needLoc(a[1], c) : Mc.locOf(c.get("player"));
@@ -513,6 +525,17 @@ public final class McEffects {
             for (ServerPlayer p : Mc.players(a[1] == null ? Expr.constant(c.get("player")) : a[1], c))
                 if (p.connection != null) p.connection.send(new ClientboundStopSoundPacket(Mc.id(Mc.str(a[0], c)), null));
         });
+        for (String pp : new String[]{"(show|draw) %number% [of] %particle% [particle] at %location%[ offset by %number%, %number%, %number%][ with (extra|speed) %-number%][ (to|for) %-players%]",
+                "(show|draw) %number% [of] %particle% [particle] %directions% %location%[ offset by %number%, %number%, %number%][ with (extra|speed) %-number%][ (to|for) %-players%]"})
+            effect(pp, (c, a) -> {
+                Loc l = Mc.needLoc(a[2], c); int count = (int) Mc.num(a[0], c, 1);
+                if (!Limits.allowParticles(count)) throw new SkriptException("Too many particles this tick (limit " + Limits.maxParticlesPerTick + ")");
+                var opt = McTypes.particle(a[1].one(c));
+                double dx = a[3] == null ? 0 : Mc.num(a[3], c, 0), dy = a[4] == null ? 0 : Mc.num(a[4], c, 0), dz = a[5] == null ? 0 : Mc.num(a[5], c, 0);
+                double ex = a[6] == null ? 0 : Mc.num(a[6], c, 0);
+                if (a[7] != null) { for (ServerPlayer p : Mc.players(a[7], c)) { if (p.connection != null) p.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(opt, false, false, l.x(), l.y(), l.z(), (float) dx, (float) dy, (float) dz, (float) ex, count)); } }
+                else l.level().sendParticles(opt, l.x(), l.y(), l.z(), count, dx, dy, dz, ex);
+            });
         effect("spawn %number% of %particle% at %location%[ offset by %number%, %number%, %number%][ with extra %number%]", (c, a) -> {
             Loc l = Mc.needLoc(a[2], c);
             if (!Limits.allowParticles((long) Mc.num(a[0], c, 1))) throw new SkriptException("Too many particles this tick (limit " + Limits.maxParticlesPerTick + ")");
@@ -636,6 +659,7 @@ public final class McEffects {
 
     static void give(Object tgt, ItemStack s) {
         if (tgt instanceof ServerPlayer p) { if (!p.getInventory().add(s) && !s.isEmpty()) p.drop(s, false, net.minecraft.util.Prediction.SERVER_ONLY); }
+        else if (tgt instanceof Blk b) { var be = b.level().getBlockEntity(b.pos()); if (be instanceof Container bc) give(bc, s); }
         else if (tgt instanceof Container cont) { for (int i = 0; i < cont.getContainerSize() && !s.isEmpty(); i++) {
             ItemStack cur = cont.getItem(i);
             if (cur.isEmpty()) { cont.setItem(i, s.copy()); s.setCount(0); }
@@ -646,6 +670,7 @@ public final class McEffects {
         List<Container> out = new ArrayList<>();
         for (Object o : Mc.all(e, c)) {
             if (o instanceof ServerPlayer p) out.add(p.getInventory());
+            else if (o instanceof Blk b) { var be = b.level().getBlockEntity(b.pos()); if (be instanceof Container bc) out.add(bc); }
             else if (o instanceof Container x) out.add(x);
             else if (o instanceof AbstractContainerMenu menu) out.add(new Container() {
                 @Override public int getContainerSize() { return menu.slots.size(); }
@@ -718,17 +743,26 @@ public final class McEffects {
         if (!m.find()) return SoundSource.MASTER;
         try { return SoundSource.valueOf(m.group(1).toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { return SoundSource.MASTER; }
     }
+    private static Holder<SoundEvent> soundHolder(String name) {
+        net.minecraft.resources.Identifier id = Mc.id(name);
+        if (id != null) {
+            var ref = BuiltInRegistries.SOUND_EVENT.get(id).orElse(null);
+            if (ref != null) return ref;
+        }
+        return Holder.direct(SoundEvent.createVariableRangeEvent(id == null ? Mc.id("entity.experience_orb.pickup") : id));
+    }
     /** Record 025. Argument order: sounds, volume, pitch, then (location, players) or (players, location). */
     private static void playSounds(Ctx c, Expr[] a, String source, boolean locationFirst) {
         SoundSource category = soundCategory(source);
         float vol = (float) Mc.num(a[1], c, 1), pitch = (float) Mc.num(a[2], c, 1);
         Expr locE = locationFirst ? a[3] : a[4], playersE = locationFirst ? a[4] : a[3];
         for (Object name : a[0].all(c)) {
-            SoundEvent snd = SoundEvent.createVariableRangeEvent(Mc.id(Types.str(name)));
+            Holder<SoundEvent> holder = soundHolder(Types.str(name)); SoundEvent snd = holder.value();
             if (playersE != null) {
                 for (ServerPlayer p : Mc.players(playersE, c)) {
+                    if (p.connection == null) continue;
                     Loc l = locE == null ? Mc.loc(p) : Mc.needLoc(locE, c);
-                    p.connection.send(new ClientboundSoundPacket(Holder.direct(snd), category, l.x(), l.y(), l.z(), vol, pitch, p.getRandom().nextLong()));
+                    p.connection.send(new ClientboundSoundPacket(holder, category, l.x(), l.y(), l.z(), vol, pitch, p.getRandom().nextLong()));
                 }
             } else {
                 Loc l = locE != null ? Mc.needLoc(locE, c) : Mc.locOf(c.get("player"));

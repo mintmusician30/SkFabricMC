@@ -87,11 +87,20 @@ public final class GapListSyntaxPart2 {
         // ---- play
         effect("(play|show|draw) %objects% (at|on) %locations%", (c, a) -> {
             List<Object> fxs = a[0].all(c);
-            for (Object f : fxs) if (!(f instanceof GameFx)) throw new SkriptException("Can't play " + Types.str(f) + " as a game effect here");
+            List<Object> rest = new ArrayList<>();
+            for (Object f : fxs) {
+                if (f instanceof GameFx) { rest.add(f); continue; }
+                String s = Types.str(f); if (s == null) continue;
+                String t = s.trim(); int count = 1; String pname = t;
+                String[] parts = t.split("\\s+", 2);
+                if (parts.length == 2 && parts[0].matches("\\d+")) { count = Integer.parseInt(parts[0]); pname = parts[1]; }
+                var opt = McTypes.particle(pname);
+                for (Object lo : a[1].all(c)) { Loc l = Mc.locOf(lo); if (l == null) continue; l.level().sendParticles(opt, l.x(), l.y(), l.z(), count, 0, 0, 0, 0); }
+            }
             for (Object lo : a[1].all(c)) {
                 Loc l = Mc.locOf(lo);
                 if (l == null) continue;
-                for (Object f : fxs) { GameFx g = (GameFx) f; l.level().levelEvent(null, g.id(), BlockPos.containing(l.x(), l.y(), l.z()), g.data()); }
+                for (Object f : rest) { GameFx g = (GameFx) f; l.level().levelEvent(null, g.id(), BlockPos.containing(l.x(), l.y(), l.z()), g.data()); }
             }
         });
         effect("[:force] (play|show|draw) %objects% [%-directions% %locations%] [as %-player%]", (c, a) -> {

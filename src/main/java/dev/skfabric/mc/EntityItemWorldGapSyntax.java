@@ -233,24 +233,76 @@ public final class EntityItemWorldGapSyntax {
         }
     }
 
-    private static WorldBorder border(Object o) {
+    private static final Map<UUID, WorldBorder> PLAYER_BORDERS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static void copyBorder(WorldBorder src, WorldBorder dst) {
+        dst.setCenter(src.getCenterX(), src.getCenterZ());
+        dst.setSize(src.getSize());
+        dst.setDamagePerBlock(src.getDamagePerBlock());
+        dst.setSafeZone(src.getSafeZone());
+        dst.setWarningBlocks(src.getWarningBlocks());
+        dst.setWarningTime(src.getWarningTime());
+    }
+
+    private static WorldBorder playerBorder(ServerPlayer p) {
+        return PLAYER_BORDERS.computeIfAbsent(p.getUUID(), k -> {
+            WorldBorder b = new WorldBorder();
+            if (Mc.lvl(p) != null) copyBorder(Mc.lvl(p).getWorldBorder(), b);
+            return b;
+        });
+    }
+
+    static WorldBorder border(Object o) {
         if (o instanceof WorldBorder b) return b;
         if (o instanceof ServerLevel l) return l.getWorldBorder();
-        if (o instanceof ServerPlayer p) return Mc.lvl(p).getWorldBorder();
+        if (o instanceof ServerPlayer p) return playerBorder(p);
         return null;
     }
+
+    private static void syncBorder(WorldBorder b, ServerPlayer only) {
+        if (b == null || Mc.server == null) return;
+        for (ServerPlayer p : Mc.online()) {
+            if (p == null || p.connection == null) continue;
+            if (only != null) { if (p != only) continue; }
+            else if (PLAYER_BORDERS.get(p.getUUID()) != b) continue;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket(b));
+        }
+    }
+
     private static void worldBorders() {
-        for (String n : new String[]{"world border|worldborder|border"})
-            Props.defPriority(n, o -> border(o) instanceof WorldBorder b && !(o instanceof WorldBorder) ? b : null, null);
-        Props.defPriority("world border center|world border middle|worldborder center|border center", o -> o instanceof WorldBorder b ? new Mc.Loc(null, b.getCenterX(), 0, b.getCenterZ(), 0, 0) : null,
-                (o, v) -> { if (o instanceof WorldBorder b) { Mc.Loc l = Mc.locOf(v); b.setCenter(l.x(), l.z()); } });
-        Props.defPriority("world border size|world border diameter|worldborder size|border size", o -> o instanceof WorldBorder b ? (Object) b.getSize() : null, (o, v) -> { if (o instanceof WorldBorder b) b.setSize(Types.toNum(v)); });
-        Props.defPriority("world border radius|worldborder radius|border radius", o -> o instanceof WorldBorder b ? (Object) (b.getSize() / 2) : null, (o, v) -> { if (o instanceof WorldBorder b) b.setSize(Types.toNum(v) * 2); });
-        Props.defPriority("world border damage amount|worldborder damage amount", o -> o instanceof WorldBorder b ? (Object) b.getDamagePerBlock() : null, (o, v) -> { if (o instanceof WorldBorder b) b.setDamagePerBlock(Types.toNum(v)); });
-        Props.defPriority("world border damage buffer|worldborder damage buffer", o -> o instanceof WorldBorder b ? (Object) b.getSafeZone() : null, (o, v) -> { if (o instanceof WorldBorder b) b.setSafeZone(Types.toNum(v)); });
-        Props.defPriority("world border warning distance|worldborder warning distance", o -> o instanceof WorldBorder b ? (Object) (double) b.getWarningBlocks() : null, (o, v) -> { if (o instanceof WorldBorder b) b.setWarningBlocks((int) Types.toNum(v)); });
-        Props.defPriority("world border warning time|worldborder warning time", o -> o instanceof WorldBorder b ? new Types.Timespan(b.getWarningTime() * 20L) : null,
-                (o, v) -> { if (o instanceof WorldBorder b) b.setWarningTime((int) (v instanceof Types.Timespan t ? t.ticks() / 20 : (long) Types.toNum(v))); });
+        expr("[a] [new] virtual world[ ]border", a -> c -> new ArrayList<Object>(List.of(new WorldBorder())));
+        Props.defPriority("world border|worldborder|border",
+                o -> o instanceof WorldBorder ? null : border(o),
+                (o, v) -> {
+                    if (!(o instanceof ServerPlayer p) || !(v instanceof WorldBorder nb)) return;
+                    WorldBorder dst = playerBorder(p);
+                    if (nb == dst) return;
+                    boolean isLevel = false;
+                    if (Mc.server != null) for (ServerLevel l : Mc.server.getAllLevels()) if (l.getWorldBorder() == nb) { isLevel = true; break; }
+                    if (isLevel) { copyBorder(nb, dst); syncBorder(dst, p); }
+                    else { PLAYER_BORDERS.put(p.getUUID(), nb); syncBorder(nb, p); }
+                });
+        Props.defPriority("world border center|world border middle|worldborder center|border center",
+                o -> border(o) instanceof WorldBorder b ? new Mc.Loc(null, b.getCenterX(), 0, b.getCenterZ(), 0, 0) : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { Mc.Loc l = Mc.locOf(v); if (l != null) { b.setCenter(l.x(), l.z()); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } } });
+        Props.defPriority("world border size|world border diameter|worldborder size|border size",
+                o -> border(o) instanceof WorldBorder b ? (Object) b.getSize() : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setSize(Types.toNum(v)); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
+        Props.defPriority("world border radius|worldborder radius|border radius",
+                o -> border(o) instanceof WorldBorder b ? (Object) (b.getSize() / 2) : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setSize(Types.toNum(v) * 2); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
+        Props.defPriority("world border damage amount|worldborder damage amount",
+                o -> border(o) instanceof WorldBorder b ? (Object) b.getDamagePerBlock() : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setDamagePerBlock(Types.toNum(v)); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
+        Props.defPriority("world border damage buffer|worldborder damage buffer",
+                o -> border(o) instanceof WorldBorder b ? (Object) b.getSafeZone() : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setSafeZone(Types.toNum(v)); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
+        Props.defPriority("world border warning distance|worldborder warning distance",
+                o -> border(o) instanceof WorldBorder b ? (Object) (double) b.getWarningBlocks() : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setWarningBlocks((int) Types.toNum(v)); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
+        Props.defPriority("world border warning time|worldborder warning time",
+                o -> border(o) instanceof WorldBorder b ? new Types.Timespan(b.getWarningTime() * 20L) : null,
+                (o, v) -> { WorldBorder b = border(o); if (b != null) { b.setWarningTime((int) (v instanceof Types.Timespan t ? t.ticks() / 20 : (long) Types.toNum(v))); syncBorder(b, o instanceof ServerPlayer sp ? sp : null); } });
         Props.defPriority("min height", o -> o instanceof ServerLevel l ? (Object) (double) l.getMinY() : null, null);
         Props.defPriority("max height", o -> o instanceof ServerLevel l ? (Object) (double) l.getMaxY() : null, null);
         for (String[] w : new String[][]{{"expand|grow", "+"}, {"contract|shrink", "-"}}) {
@@ -264,6 +316,7 @@ public final class EntityItemWorldGapSyntax {
                         WorldBorder b = border(o); if (b == null) continue;
                         double target = to ? amount : b.getSize() + (grow ? amount : -amount);
                         if (ticks <= 0) b.setSize(Math.max(1, target)); else b.lerpSizeBetween(b.getSize(), Math.max(1, target), ticks * 50L, Mc.server == null ? 0 : Mc.server.overworld().getGameTime());
+                        syncBorder(b, o instanceof ServerPlayer sp ? sp : null);
                     }
                 });
         }
