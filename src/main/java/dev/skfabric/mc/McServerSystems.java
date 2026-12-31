@@ -31,32 +31,32 @@ public final class McServerSystems {
             String id = objective(Mc.str(a[0], c));
             Object board = Mc.tryInvoke(Mc.server, "getScoreboard");
             Object existing = board == null ? null : Mc.tryInvoke(board, "getObjective", id);
-            if (existing == null) runCommand(CONSOLE, "scoreboard objectives add " + id + " dummy " + jsonText(Mc.str(a[1], c)));
-            else runCommand(CONSOLE, "scoreboard objectives modify " + id + " displayname " + jsonText(Mc.str(a[1], c)));
+            if (existing == null) runSilentCommand("scoreboard objectives add " + id + " dummy " + jsonText(Mc.str(a[1], c)));
+            else runSilentCommand("scoreboard objectives modify " + id + " displayname " + jsonText(Mc.str(a[1], c)));
         });
         effect("remove scoreboard %string%", (c, a) ->
-                runCommand(CONSOLE, "scoreboard objectives remove " + objective(Mc.str(a[0], c))));
+                runSilentCommand("scoreboard objectives remove " + objective(Mc.str(a[0], c))));
         effect("set sidebar scoreboard %string%", (c, a) ->
-                runCommand(CONSOLE, "scoreboard objectives setdisplay sidebar " + objective(Mc.str(a[0], c))));
+                runSilentCommand("scoreboard objectives setdisplay sidebar " + objective(Mc.str(a[0], c))));
         effect("clear sidebar scoreboard", (c, a) ->
-                runCommand(CONSOLE, "scoreboard objectives setdisplay sidebar"));
+                runSilentCommand("scoreboard objectives setdisplay sidebar"));
         effect("set score of %players% in scoreboard %string% to %number%", (c, a) -> {
             String obj = objective(Mc.str(a[1], c));
             int value = safeScore(Mc.num(a[2], c, 0));
             for (ServerPlayer p : Mc.players(a[0], c))
-                runCommand(CONSOLE, "scoreboard players set " + playerName(p) + " " + obj + " " + value);
+                runSilentCommand("scoreboard players set " + playerName(p) + " " + obj + " " + value);
         });
         effect("add %number% to score of %players% in scoreboard %string%", (c, a) -> {
             String obj = objective(Mc.str(a[2], c));
             int value = safeScore(Mc.num(a[0], c, 0));
             for (ServerPlayer p : Mc.players(a[1], c))
-                runCommand(CONSOLE, "scoreboard players add " + playerName(p) + " " + obj + " " + value);
+                runSilentCommand("scoreboard players add " + playerName(p) + " " + obj + " " + value);
         });
         effect("remove %number% from score of %players% in scoreboard %string%", (c, a) -> {
             String obj = objective(Mc.str(a[2], c));
             int value = safeScore(Mc.num(a[0], c, 0));
             for (ServerPlayer p : Mc.players(a[1], c))
-                runCommand(CONSOLE, "scoreboard players remove " + playerName(p) + " " + obj + " " + value);
+                runSilentCommand("scoreboard players remove " + playerName(p) + " " + obj + " " + value);
         });
         expr("score of %player% in scoreboard %string%", a -> dev.skfabric.engine.Expr.fn(c -> {
             ServerPlayer p = Mc.players(a[0], c).stream().findFirst().orElse(null);
@@ -76,24 +76,24 @@ public final class McServerSystems {
             String id = teamId(Mc.str(a[0], c));
             Object board = Mc.tryInvoke(Mc.server, "getScoreboard");
             Object existing = board == null ? null : Mc.tryInvoke(board, "getPlayerTeam", id);
-            if (existing == null) runCommand(CONSOLE, "team add " + id + " " + jsonText(Mc.str(a[1], c)));
-            else runCommand(CONSOLE, "team modify " + id + " displayName " + jsonText(Mc.str(a[1], c)));
+            if (existing == null) runSilentCommand("team add " + id + " " + jsonText(Mc.str(a[1], c)));
+            else runSilentCommand("team modify " + id + " displayName " + jsonText(Mc.str(a[1], c)));
         });
-        effect("remove team %string%", (c, a) -> runCommand(CONSOLE, "team remove " + teamId(Mc.str(a[0], c))));
+        effect("remove team %string%", (c, a) -> runSilentCommand("team remove " + teamId(Mc.str(a[0], c))));
         effect("add %players% to team %string%", (c, a) -> {
             String id = teamId(Mc.str(a[1], c));
-            for (ServerPlayer p : Mc.players(a[0], c)) runCommand(CONSOLE, "team join " + id + " " + playerName(p));
+            for (ServerPlayer p : Mc.players(a[0], c)) runSilentCommand("team join " + id + " " + playerName(p));
         });
         effect("remove %players% from team %string%", (c, a) -> {
             String id = teamId(Mc.str(a[1], c));
-            for (ServerPlayer p : Mc.players(a[0], c)) runCommand(CONSOLE, "team leave " + playerName(p));
+            for (ServerPlayer p : Mc.players(a[0], c)) runSilentCommand("team leave " + playerName(p));
         });
         effect("set team %string% color to %string%", (c, a) ->
-                runCommand(CONSOLE, "team modify " + teamId(Mc.str(a[0], c)) + " color " + teamColor(Mc.str(a[1], c))));
+                runSilentCommand("team modify " + teamId(Mc.str(a[0], c)) + " color " + teamColor(Mc.str(a[1], c))));
         effect("set team %string% prefix to %string%", (c, a) ->
-                runCommand(CONSOLE, "team modify " + teamId(Mc.str(a[0], c)) + " prefix " + jsonText(Mc.str(a[1], c))));
+                runSilentCommand("team modify " + teamId(Mc.str(a[0], c)) + " prefix " + jsonText(Mc.str(a[1], c))));
         effect("set team %string% friendly fire to %boolean%", (c, a) ->
-                runCommand(CONSOLE, "team modify " + teamId(Mc.str(a[0], c)) + " friendlyFire " + Boolean.TRUE.equals(a[1].one(c))));
+                runSilentCommand("team modify " + teamId(Mc.str(a[0], c)) + " friendlyFire " + Boolean.TRUE.equals(a[1].one(c))));
         cond("%player% is in team %string%", (c, a) -> {
             ServerPlayer p = Mc.players(a[0], c).stream().findFirst().orElse(null);
             if (p == null || Mc.server == null) return false;
@@ -119,7 +119,7 @@ public final class McServerSystems {
             int max = Math.max(1, ((Number) data.get(1)).intValue());
             data.set(3, (double) Math.round(max * progress));
             Vars.GLOBAL.set(BAR_ROOT + id, data);
-            runCommand(CONSOLE, "bossbar set " + id + " value " + ((Number) data.get(3)).intValue());
+            runSilentCommand("bossbar set " + id + " value " + ((Number) data.get(3)).intValue());
         });
         effect("set bossbar %string% color to %string%", (c, a) -> {
             String id = resourceId(Mc.str(a[0], c));
@@ -128,7 +128,7 @@ public final class McServerSystems {
             String color = color(Mc.str(a[1], c));
             data.set(2, color);
             Vars.GLOBAL.set(BAR_ROOT + id, data);
-            runCommand(CONSOLE, "bossbar set " + id + " color " + color);
+            runSilentCommand("bossbar set " + id + " color " + color);
         });
         effect("set bossbar %string% name to %string%", (c, a) -> {
             String id = resourceId(Mc.str(a[0], c));
@@ -136,7 +136,7 @@ public final class McServerSystems {
             if (data == null) throw new SkriptException("Unknown SkFabric bossbar: " + id);
             data.set(0, Mc.str(a[1], c));
             Vars.GLOBAL.set(BAR_ROOT + id, data);
-            runCommand(CONSOLE, "bossbar set " + id + " name " + jsonText(Mc.str(a[1], c)));
+            runSilentCommand("bossbar set " + id + " name " + jsonText(Mc.str(a[1], c)));
         });
         effect("show bossbar %string% to %players%", (c, a) -> {
             String id = resourceId(Mc.str(a[0], c));
@@ -155,7 +155,7 @@ public final class McServerSystems {
         effect("remove persistent bossbar %string%", (c, a) -> {
             String id = resourceId(Mc.str(a[0], c));
             Vars.GLOBAL.set(BAR_ROOT + id, null);
-            runCommand(CONSOLE, "bossbar remove " + id);
+            runSilentCommand("bossbar remove " + id);
         });
 
         // Text-display holograms. A saved record is recreated after a server restart.
@@ -208,11 +208,11 @@ public final class McServerSystems {
         String name = String.valueOf(d.get(0));
         int max = Math.max(1, ((Number) d.get(1)).intValue());
         int value = Math.max(0, Math.min(max, ((Number) d.get(3)).intValue()));
-        runCommand(CONSOLE, "bossbar remove " + id);
-        runCommand(CONSOLE, "bossbar add " + id + " " + jsonText(name));
-        runCommand(CONSOLE, "bossbar set " + id + " max " + max);
-        runCommand(CONSOLE, "bossbar set " + id + " value " + value);
-        runCommand(CONSOLE, "bossbar set " + id + " color " + color(String.valueOf(d.get(2))));
+        runSilentCommand("bossbar remove " + id);
+        runSilentCommand("bossbar add " + id + " " + jsonText(name));
+        runSilentCommand("bossbar set " + id + " max " + max);
+        runSilentCommand("bossbar set " + id + " value " + value);
+        runSilentCommand("bossbar set " + id + " color " + color(String.valueOf(d.get(2))));
     }
 
     private static void spawnHologram(String id, List<Object> d) {
@@ -224,17 +224,17 @@ public final class McServerSystems {
         String x = Double.toString(((Number) d.get(1)).doubleValue());
         String y = Double.toString(((Number) d.get(2)).doubleValue());
         String z = Double.toString(((Number) d.get(3)).doubleValue());
-        String component = jsonText(String.valueOf(d.get(4))).replace("'", "\\'");
-        runCommand(CONSOLE, "execute in " + dim + " run kill @e[type=minecraft:text_display,tag=" + tag + "]");
-        runCommand(CONSOLE, "execute in " + dim + " run summon minecraft:text_display " + x + " " + y + " " + z
-                + " {text:'" + component + "',billboard:\"center\",see_through:1b,shadow:1b,Tags:[\"" + tag + "\"]}");
+        String component = jsonText(String.valueOf(d.get(4)));
+        runSilentCommand("execute in " + dim + " run kill @e[type=minecraft:text_display,tag=" + tag + "]");
+        runSilentCommand("execute in " + dim + " run summon minecraft:text_display " + x + " " + y + " " + z
+                + " {text:" + component + ",billboard:\"center\",see_through:1b,shadow:1b,Tags:[\"" + tag + "\"]}");
     }
 
     private static void killHologram(String id, List<Object> d) {
         if (d.isEmpty()) return;
         ServerLevel world = Mc.world(String.valueOf(d.get(0)));
         if (world == null) return;
-        runCommand(CONSOLE, "execute in " + world.dimension().identifier() + " run kill @e[type=minecraft:text_display,tag=skfabric_holo_" + id + "]");
+        runSilentCommand("execute in " + world.dimension().identifier() + " run kill @e[type=minecraft:text_display,tag=skfabric_holo_" + id + "]");
     }
 
     private static List<Object> list(String key) {

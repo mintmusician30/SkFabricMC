@@ -140,6 +140,13 @@ public final class Mc {
         server.getCommands().performPrefixedCommand(src, cmd);
     }
 
+    /** Runs a server command without broadcasting its feedback text to chat. */
+    public static void runSilentCommand(String cmd) {
+        if (server == null) return;
+        if (cmd.startsWith("/")) cmd = cmd.substring(1);
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), cmd);
+    }
+
     // ---------------------------------------------------------------- argument helpers
     public static List<Object> all(Expr e, Ctx c) { return e == null ? List.of() : e.all(c); }
 

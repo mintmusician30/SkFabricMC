@@ -295,11 +295,6 @@ public final class CoreSyntax {
         Syntax.cond("%string% is (a|an) valid regular expression", (c, a) -> { try { Pattern.compile(s(a[0], c)); return true; } catch (PatternSyntaxException ex) { return false; } });
 
         // ---- syntax set: additional effects ----
-        Syntax.effect("toggle %objects%", (c, a) -> {
-            if (!a[0].changeable()) throw new SkriptException("Can only toggle a variable or property");
-            List<Object> current = a[0].all(c); Object value = current.isEmpty() ? Boolean.FALSE : current.get(0);
-            a[0].change(c, Expr.Mode.SET, List.of(!Types.truthy(value)));
-        });
         Syntax.effect("swap %objects% with %objects%", (c, a) -> {
             if (!a[0].changeable() || !a[1].changeable()) throw new SkriptException("Both values must be changeable variables or properties");
             List<Object> left = new ArrayList<>(a[0].all(c)), right = new ArrayList<>(a[1].all(c));
@@ -364,6 +359,11 @@ public final class CoreSyntax {
         });
 
         // change effects
+        Syntax.effect("toggle %objects%", (c, a) -> {
+            if (!a[0].changeable()) throw new SkriptException("Can only toggle a variable or property");
+            List<Object> current = a[0].all(c); Object value = current.isEmpty() ? Boolean.FALSE : current.get(0);
+            a[0].change(c, Expr.Mode.SET, List.of(!Types.truthy(value)));
+        });
         Syntax.effect("set %objects% to %objects%", (c, a) -> change(a[0], c, Expr.Mode.SET, a[1].all(c)));
         Syntax.effect("add %objects% to %objects%", (c, a) -> change(a[1], c, Expr.Mode.ADD, a[0].all(c)));
         Syntax.effect("(remove|subtract) %objects% from %objects%", (c, a) -> change(a[1], c, Expr.Mode.REMOVE, a[0].all(c)));

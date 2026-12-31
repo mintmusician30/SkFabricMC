@@ -186,7 +186,9 @@ public final class SkBeeRemainingMinecraft {
         Types.resolver("namespacedkey|namespacedkeys", t -> Mc.id(t));
         expr("[the] chunk[s] (of|at|containing) %objects%", a -> c -> new ArrayList<Object>(chunks(a[0], c)));
         expr("[the] chunk at %number%,[ ]%number% (in|of) [world] %world%", a -> Expr.fn(c -> {
-            ServerLevel lv = (ServerLevel) a[2].one(c);
+            Object w = a[2].one(c);
+            ServerLevel lv = w instanceof ServerLevel s ? s : Mc.world(Types.str(w));
+            if (lv == null) throw new SkriptException("No such world: " + Types.str(w));
             return new ChunkRef(lv, (int) Mc.num(a[0], c, 0), (int) Mc.num(a[1], c, 0));
         }));
 
