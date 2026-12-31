@@ -1,6 +1,7 @@
 package dev.skfabric.engine;
 
 import java.util.*;
+import org.joml.Quaternionf;
 
 /**
  * Built-in script functions that vanilla Skript ships with: round, floor, ceil, abs, sqrt, min, max, mod, clamp, trig
@@ -35,7 +36,7 @@ public final class Builtins {
 
     public static boolean exists(String name) { return NAMES.contains(name.toLowerCase(Locale.ROOT)); }
     private static final Set<String> NAMES = Set.of("round", "floor", "ceil", "ceiling", "abs", "sqrt", "min", "max", "mod", "clamp",
-            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "ln", "log", "exp", "signum", "sign", "concat", "cbrt", "trunc", "vector");
+            "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "ln", "log", "exp", "signum", "sign", "concat", "cbrt", "trunc", "vector", "quaternion");
 
     /** @return the result list, or null when no built-in has that name. */
     public static List<Object> call(String name, List<List<Object>> a) {
@@ -86,6 +87,10 @@ public final class Builtins {
             case "vector" -> {
                 arity(a, fn, 3, 3);
                 return one(new Types.Vector(num(a, 0, fn), num(a, 1, fn), num(a, 2, fn)));
+            }
+            case "quaternion" -> {
+                arity(a, fn, 4, 4);
+                return one(new Quaternionf((float) num(a, 0, fn), (float) num(a, 1, fn), (float) num(a, 2, fn), (float) num(a, 3, fn)));
             }
             default -> { return null; }
         }

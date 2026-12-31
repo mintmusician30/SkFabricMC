@@ -80,6 +80,7 @@ public final class Parser {
     }
 
     /** Compiles a condition at runtime (used by `parse condition`). Throws SkriptException when it is not understood. */
+    private record EffCand(Syntax.Eff eff, Expr[] args) {}
     public static java.util.function.Predicate<Ctx> compileCondition(String name, String text) { return new Parser(name).cond(text.trim()); }
 
     /** Parses a script and registers its triggers. Returns error messages (empty = success). */
@@ -470,13 +471,13 @@ public final class Parser {
             String hint = Config.syntaxCorrectionMode.equals("off") ? "" : Syntax.suggestions("effect", t, 2).stream().findFirst().map(v -> "; closest pattern: '" + v + "'" ).orElse("");
             throw new SkriptException("Can't understand this effect: " + t + hint);
         }
-        Expr[] a = null; Syntax.Eff eff = null; SkriptException firstErr = null; String matchedPat = null;
+        List<Syntax.Eff> effs = new ArrayList<>(); List<Expr[]> effArgs = new ArrayList<>(); SkriptException firstErr = null;
         for (Syntax.Hit<Syntax.Eff> h : hits) {
-            try { a = argsLenient(h.pat(), h.groups(), effectText); eff = h.fn(); matchedPat = h.pat().src; var tr = Syntax.trace; if (tr != null) tr.accept("F|" + h.pat().src); break; }
+            try { EffCand cnd = new EffCand(h.fn(), argsLenient(h.pat(), h.groups(), effectText)); effs.add(cnd.eff); effArgs.add(cnd.args); }
             catch (SkriptException e) { if (firstErr == null) firstErr = e; }
         }
-        { var tr = Syntax.trace; if (tr != null && eff != null) tr.accept("F|" + effectText); }
-        if (eff == null) {
+        { var tr = Syntax.trace; if (tr != null && !effs.isEmpty()) tr.accept("F|" + effectText); }
+        if (effs.isEmpty()) {
             // A spurious effect pattern can match a condition line (for example `message contains "a" or "b"`)
             // and fail to parse its arguments. Before reporting that, read the line as a bare condition.
             try {
@@ -487,10 +488,14 @@ public final class Parser {
 
             throw firstErr;
         }
-        final Expr[] fa = a; final Syntax.Eff feff = eff; final String matchedSource = effectText;
+        final String matchedSource = effectText;
         out.add((c, nx) -> {
-            try { feff.run(c, fa, matchedSource); }
-            catch (SkriptException e) { throw new SkriptException(file + ", line " + n.line + ": " + e.getMessage()); }
+            SkriptException firstThrown = null; boolean ran = false;
+            for (int k = 0; k < effs.size(); k++) {
+                try { effs.get(k).run(c, effArgs.get(k), matchedSource); ran = true; break; }
+                catch (SkriptException e) { if (firstThrown == null) firstThrown = e; }
+            }
+            if (!ran && firstThrown != null) throw new SkriptException(file + ", line " + n.line + ": " + firstThrown.getMessage());
             nx.run();
         });
         return i;
@@ -604,16 +609,24 @@ public final class Parser {
     private static final java.util.regex.Pattern NEG_WORDS = java.util.regex.Pattern.compile("(?i)\\b(isn't|is not|aren't|are not|doesn't|does not|do not|don't|can't|cannot|can not|won't|will not|hasn't|has not|haven't|have not)\\b");
     private Predicate<Ctx> direct(String s) { return direct(s, null); }
     private Predicate<Ctx> direct(String s, String[] winner) {
+        List<Syntax.Cond> fns = new ArrayList<>(); List<Expr[]> fargs = new ArrayList<>();
         for (Syntax.Hit<Syntax.Cond> h : Syntax.matchConds(s)) {
             Expr[] a;
             try { a = argsLenient(h.pat(), h.groups(), s); }
             catch (SkriptException e) { continue; }   // this reading didn't parse; try the next pattern
-            Syntax.Cond f = h.fn();
+            fns.add(h.fn()); fargs.add(a);
             { var tr = Syntax.trace; if (tr != null) tr.accept("C|" + h.pat().src); }
             if (winner != null) winner[0] = h.pat().src;
-            return c -> f.test(c, a, s);
         }
-        return null;
+        if (fns.isEmpty()) return null;
+        return c -> {
+            SkriptException firstThrown = null;
+            for (int k = 0; k < fns.size(); k++) {
+                try { return fns.get(k).test(c, fargs.get(k), s); }
+                catch (SkriptException e) { if (firstThrown == null) firstThrown = e; }
+            }
+            throw firstThrown;
+        };
     }
 
     // =====================================================================
@@ -892,6 +905,7 @@ public final class Parser {
             Expr[] a;
             try { a = argsLenient(h.pat(), h.groups(), s); } catch (SkriptException e) { continue; }
             Expr made = h.fn().make(a, s);
+            if (s.contains("'s drops")) System.out.println("[DBG drops] pat=" + h.pat().src + " made=" + (made != null) + " args=" + java.util.Arrays.toString(h.groups()));
             if (made != null) { var tr = Syntax.trace; if (tr != null) tr.accept("E|" + h.pat().src + " <= " + s); return made; }
         }
         return null;

@@ -40,7 +40,14 @@ public final class McExprs {
             return found;
         });
         expr("[(all [[of] the]|the)] blocks in radius %number% [(of|around) %location%]", a -> Expr.fn(c -> {
-            Loc center = Mc.needLoc(a[1], c);
+            Loc center = null;
+            if (a.length > 1 && a[1] != null) center = Mc.needLoc(a[1], c);
+            else {
+                center = Mc.locOf(c.get("location"));
+                if (center == null && c.get("player") != null) center = Mc.locOf(c.get("player"));
+                if (center == null) { var online = Mc.online(); if (!online.isEmpty()) center = Mc.loc(online.get(0)); }
+                if (center == null) throw new SkriptException("Expected a location");
+            }
             int r = (int) Math.max(0, Math.min(16, Mc.num(a[0], c, 0)));
             List<Object> out = new ArrayList<>();
             BlockPos origin = center.pos();

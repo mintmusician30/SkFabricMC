@@ -110,37 +110,48 @@ public final class GapListSyntaxPart2 {
         effect("[:force] (play|show|draw) %objects% [%-directions% %locations%] [as %-player%]", (c, a) -> {
             List<Object> fxs = playFx(a[0], c); Loc l = playLoc(a[1], c); if (l == null) throw new SkriptException("No location to play the game effect at");
             ServerPlayer only = a[2] == null ? null : (a[2].one(c) instanceof ServerPlayer p ? p : null);
-            for (Object f : fxs) play((GameFx) f, l, only, -1, c);
+            for (Object f : fxs) play(f, l, only, -1, c);
         });
         effect("[:force] (play|show|draw) %objects% [%-directions% %locations%] (for|to) %-players% [as %-player%]", (c, a) -> {
             List<Object> fxs = playFx(a[0], c); Loc l = playLoc(a[1], c); if (l == null) throw new SkriptException("No location to play the game effect at");
             List<ServerPlayer> ps = a[2] != null ? Mc.players(a[2], c) : a[3] != null ? Mc.players(a[3], c) : null;
-            for (Object f : fxs) play((GameFx) f, l, ps, -1, c);
+            for (Object f : fxs) play(f, l, ps, -1, c);
         });
         effect("(play|show|draw) %objects% [%-directions% %locations%] (in|with) [a[n]] [view] (radius|range) [of] %number%", (c, a) -> {
             List<Object> fxs = playFx(a[0], c); Loc l = playLoc(a[1], c); if (l == null) throw new SkriptException("No location to play the game effect at");
             Expr re = a.length > 3 && a[3] != null ? a[3] : (a.length > 2 ? a[2] : null); double radius = re == null ? 16 : Types.toNum(re.one(c));
-            for (Object f : fxs) play((GameFx) f, l, null, radius, c);
+            for (Object f : fxs) play(f, l, null, radius, c);
         });
         effect("(play|show|draw) %objects% on %entities%", (c, a) -> {
             List<Object> fxs = playFx(a[0], c);
             for (Object e : a[1].all(c)) if (e instanceof net.minecraft.world.entity.Entity ent) {
                 Loc l = Mc.loc(ent); if (l == null) continue;
-                for (Object f : fxs) play((GameFx) f, l, null, -1, c);
+                for (Object f : fxs) play(f, l, null, -1, c);
             }
         });
     }
     private static List<Object> playFx(Expr e, Ctx c) {
         List<Object> out = new ArrayList<>();
-        for (Object f : e.all(c)) { if (!(f instanceof GameFx)) throw new SkriptException("Can't play " + Types.str(f) + " as a game effect here"); out.add(f); }
+        for (Object f : e.all(c)) {
+            if (f instanceof GameFx || f instanceof net.minecraft.core.particles.ParticleOptions) { out.add(f); continue; }
+            String name = Types.str(f);
+            if (name != null) { try { out.add(McTypes.particle(name.trim())); continue; } catch (SkriptException ignored) { } }
+            throw new SkriptException("Can't play " + name + " as a game effect here");
+        }
         return out;
     }
     private static Loc playLoc(Expr e, Ctx c) {
         if (e != null) { Object o = e.one(c); Loc l = Mc.locOf(o); if (l != null) return l; }
         Loc l = Mc.locOf(c.get("location")); if (l != null) return l;
-        return Mc.locOf(c.get("player"));
+        l = Mc.locOf(c.get("player")); if (l != null) return l;
+        var online = Mc.online(); return online.isEmpty() ? null : Mc.loc(online.get(0));
     }
-    private static void play(GameFx g, Loc l, Object audience, double radius, Ctx c) {
+    private static void play(Object f, Loc l, Object audience, double radius, Ctx c) {
+        if (!(f instanceof GameFx g)) {
+            if (f instanceof net.minecraft.core.particles.ParticleOptions po)
+                l.level().sendParticles(po, l.x(), l.y(), l.z(), 1, 0, 0, 0, 0);
+            return;
+        }
         BlockPos pos = BlockPos.containing(l.x(), l.y(), l.z());
         if (audience instanceof ServerPlayer p) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(g.id(), pos, g.data(), false)); return; }
         if (audience instanceof List<?> ls) {

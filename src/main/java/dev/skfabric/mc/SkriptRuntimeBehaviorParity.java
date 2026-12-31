@@ -104,7 +104,7 @@ public final class SkriptRuntimeBehaviorParity {
         effectDetailed("[:force] apply %blockstates% (to|into|onto) %block/location% [physics:without (neighbour|physics) updates]", (c, a, src) -> {
             int flags = src.toLowerCase(Locale.ROOT).contains("without") ? 2 : 3;
             List<BlockState> states = new ArrayList<>();
-            for (Object o : a[0].all(c)) if (o instanceof BlockState st) states.add(st);
+            for (Object o : a[0].all(c)) { if (o instanceof BlockStateAttributeScoreSyntax.BlockSnap s) states.add(s.state()); else if (o instanceof BlockState st) states.add(st); }
             if (states.isEmpty()) throw new SkriptException("Expected one or more block states");
             for (Object target : a[1].all(c)) {
                 if (target instanceof Mc.Blk b) { b.level().setBlock(b.pos(), states.get(0), flags); continue; }

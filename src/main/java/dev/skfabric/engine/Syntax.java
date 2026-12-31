@@ -175,9 +175,18 @@ public final class Syntax {
         return best;
     }
     private static int typeScore(String src) {
-        int score = 0;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("%([^%]*)%").matcher(src);
-        while (m.find()) score += typeWeight(m.group(1));
+        int score = 0, depth = 0;
+        for (int i = 0; i < src.length(); i++) {
+            char ch = src.charAt(i);
+            if (ch == '[') depth++;
+            else if (ch == ']' && depth > 0) depth--;
+            else if (ch == '%') {
+                int j = src.indexOf('%', i + 1);
+                if (j < 0) break;
+                if (depth == 0) score += typeWeight(src.substring(i + 1, j));
+                i = j;
+            }
+        }
         return score;
     }
     private static int specSeq(String s, int[] pos, char close, boolean optional) {

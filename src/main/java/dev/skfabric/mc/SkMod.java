@@ -679,6 +679,18 @@ public final class SkMod implements ModInitializer {
                     say(ctx, "Safety: " + Prof.totalAborts() + " script run(s) aborted by limits since the last timings reset.");
                     return 1;
                 }))
+                .then(Commands.literal("dump").executes(ctx -> {
+                    try {
+                        long total = 0;
+                        for (String k : new String[]{"event", "effect", "condition", "expression"}) {
+                            var ps = new java.util.ArrayList<>(Syntax.patterns(k));
+                            total += ps.size();
+                            Files.writeString(scriptsDir.resolve("syntaxes_" + k + ".txt"), String.join("\n", ps));
+                        }
+                        say(ctx, "Dumped " + total + " patterns");
+                    } catch (Exception e) { say(ctx, "Dump failed: " + e.getMessage()); }
+                    return 1;
+                }))
                 .then(Commands.literal("timings")
                         .executes(ctx -> { for (String l : Prof.report()) say(ctx, l); return 1; })
                         .then(Commands.literal("reset").executes(ctx -> { Prof.reset(); say(ctx, "Timings reset."); return 1; })))
