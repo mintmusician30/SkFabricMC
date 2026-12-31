@@ -153,7 +153,7 @@ public final class McTypes {
                             else if (o instanceof ItemStack s) { if (v == null) s.remove(DataComponents.CUSTOM_NAME); else s.set(DataComponents.CUSTOM_NAME, Mc.text(Types.str(v))); } });
         Props.def("display name|displayname", o -> o instanceof ServerPlayer p ? p.getDisplayName().getString() : null,
                 (o, v) -> { if (o instanceof ServerPlayer p) p.setCustomName(v == null ? null : Mc.text(Types.str(v))); });
-        Props.def("tab list name|tablist name", o -> o instanceof ServerPlayer p ? (Object) TimespanBossbarBanSyntax.tabName(p) : null,
+        Props.def("tab list name|tablist name", o -> o instanceof ServerPlayer p ? (Object) TimespanBossbarBanSyntax.tabName(p).getString() : null,
                 (o, v) -> { if (o instanceof ServerPlayer p) TimespanBossbarBanSyntax.setTabName(p, v == null ? null : (v instanceof Component c ? c : Mc.text(Types.str(v)))); });
         Props.def("uuid", o -> o instanceof Entity e ? e.getUUID().toString() : o instanceof Off f ? f.id().toString() : null, null);
         Props.def("ip|ip address", o -> {
