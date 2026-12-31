@@ -638,8 +638,8 @@ public final class SkriptSkBeeCatalogParity {
             else INGREDIENT_BUFFER.add(ing);
         });
         effect("add [(custom|1:(mc|minecraft))] recipe[s] [with id[s]] %strings% [from plugin %-string%] to %itemtype%", (c, a) -> {
-            if (a.length < 2 || a[1] == null) throw new SkriptException("Add recipe needs an item type");
-            for (Object o : a[1].all(c)) { ItemStack st = stack0(o); if (st.isEmpty()) continue; List<String> l = ITEM_RECIPES.computeIfAbsent(st.getItem(), k -> new ArrayList<>()); for (Object id : a[0].all(c)) l.add(Types.str(id)); }
+            if (a.length < 3 || a[2] == null) throw new SkriptException("Add recipe needs an item type");
+            for (Object o : a[2].all(c)) { ItemStack st = stack0(o); if (st.isEmpty()) continue; List<String> l = ITEM_RECIPES.computeIfAbsent(st.getItem(), k -> new ArrayList<>()); for (Object id : a[0].all(c)) l.add(Types.str(id)); }
         });
         expr("[(all [[of] the]|the)] ingredients (for|of) recipe %string%", a -> Expr.fn(c -> {
             List<Object> out = new ArrayList<>(); String id = Types.str(a[0].one(c)); RecipeHolder<?> h = recipe(id);

@@ -134,14 +134,14 @@ public final class Syntax {
     private static <T> List<Hit<T>> findAll(List<Ent<T>> l, String s) {
         List<Hit<T>> out = new ArrayList<>();
         for (Ent<T> e : l) { String[] g = e.pat.match(s); if (g != null) out.add(new Hit<>(e.pat, e.fn, g)); }
-        sortHits(out, s);
+        sortHits(out, s, ((Object) l) == EFF);
         return out;
     }
     public static Hit<Fac> matchExpr(String s, boolean conjOnly) { return find(EXPR, s, conjOnly); }
     public static List<Hit<Fac>> matchExprs(String s, boolean conjOnly) {
         List<Hit<Fac>> out = new ArrayList<>();
         for (Ent<Fac> e : EXPR) if (e.pat.conj == conjOnly) { String[] g = e.pat.match(s); if (g != null) out.add(new Hit<>(e.pat, e.fn, g)); }
-        sortHits(out, s);
+        sortHits(out, s, false);
         String low = s.toLowerCase(Locale.ROOT);
         for (String key : new String[]{" where ", " firework "}) {
             if (!low.contains(key)) continue;
@@ -274,8 +274,15 @@ public final class Syntax {
         return out;
     }
 
-    private static <T> void sortHits(List<Hit<T>> out, String input) {
-        out.sort((a, b) -> Integer.compare(matchScore(b.pat(), input), matchScore(a.pat(), input)));
+    private static <T> void sortHits(List<Hit<T>> out, String input, boolean typeAware) {
+        out.sort((a, b) -> {
+            int sa = matchScore(a.pat(), input), sb = matchScore(b.pat(), input);
+            if (sa != sb) return Integer.compare(sb, sa);
+            // On a literal tie for effects, prefer the pattern with more specific slot types
+            // (`remove %players% from %bossbars%` over the generic `remove %objects% from %objects%`).
+            if (typeAware) return Integer.compare(typeScore(b.pat().src), typeScore(a.pat().src));
+            return 0;
+        });
     }
     private static <T> Hit<T> find(List<Ent<T>> l, String s, Boolean conjOnly) {
         // Direct matcher API keeps registration precedence (handlers with equal wording may deliberately be overridden).

@@ -98,6 +98,30 @@ public final class SkBeeExtra {
         }
     }
 
+    private static Expr selfExpr() {
+        return Expr.fn(cc -> { Object p = cc.get("player"); return p == null ? List.of() : Types.list(p); });
+    }
+    private static void addPlayersToBars(Ctx c, Expr[] a) { addPlayersToBars(c, a[0], a[1]); }
+    private static void addSelfToBars(Ctx c, Expr[] a) { addPlayersToBars(c, selfExpr(), a[0]); }
+    private static void removePlayersFromBars(Ctx c, Expr[] a) { removePlayersFromBars(c, a[0], a[1]); }
+    private static void removeSelfFromBars(Ctx c, Expr[] a) { removePlayersFromBars(c, selfExpr(), a[0]); }
+    private static void addPlayersToBars(Ctx c, Expr players, Expr bars) {
+        List<Object> targets = bars.all(c);
+        if (targets.stream().noneMatch(o -> findBar(o) != null)) {
+            if (bars.changeable()) { bars.change(c, Expr.Mode.ADD, players.all(c)); return; }
+            throw new SkriptException("Unknown boss bar '" + (targets.isEmpty() ? "<none>" : Types.str(targets.get(0))) + "' (create it first)");
+        }
+        for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(o) + "' (create it first)"); for (ServerPlayer p : Mc.players(players, c)) b.addPlayer(p); }
+    }
+    private static void removePlayersFromBars(Ctx c, Expr players, Expr bars) {
+        List<Object> targets = bars.all(c);
+        if (targets.stream().noneMatch(o -> findBar(o) != null)) {
+            if (bars.changeable()) { bars.change(c, Expr.Mode.REMOVE, players.all(c)); return; }
+            return;
+        }
+        for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) continue; for (ServerPlayer p : Mc.players(players, c)) b.removePlayer(p); }
+    }
+
     public static void register() {
         // boss bar properties and type resolver (the property patterns already exist)
         Types.resolver("bossbar|bossbars", t -> findBar(t));
@@ -136,22 +160,10 @@ public final class SkBeeExtra {
         Syntax.effect("set boss bar %string% style to %string%", (c, a) -> bar(Types.str(a[0].one(c))).setOverlay(style(Types.str(a[1].one(c)))));
         Syntax.effect("add %players% to boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); });
         Syntax.effect("remove %players% from boss bar %string%", (c, a) -> { ServerBossEvent b = bar(Types.str(a[1].one(c))); for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); });
-        Syntax.effect("add %players% to %bossbars%", (c, a) -> {
-            List<Object> targets = a[1].all(c);
-            if (targets.stream().noneMatch(o -> findBar(o) != null)) {
-                if (a[1].changeable()) { a[1].change(c, Expr.Mode.ADD, a[0].all(c)); return; }
-                throw new SkriptException("Unknown boss bar '" + (targets.isEmpty() ? "<none>" : Types.str(targets.get(0))) + "' (create it first)");
-            }
-            for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) throw new SkriptException("Unknown boss bar '" + Types.str(o) + "' (create it first)"); for (ServerPlayer p : Mc.players(a[0], c)) b.addPlayer(p); }
-        });
-        Syntax.effect("remove %players% from %bossbars%", (c, a) -> {
-            List<Object> targets = a[1].all(c);
-            if (targets.stream().noneMatch(o -> findBar(o) != null)) {
-                if (a[1].changeable()) { a[1].change(c, Expr.Mode.REMOVE, a[0].all(c)); return; }
-                return;
-            }
-            for (Object o : targets) { ServerBossEvent b = findBar(o); if (b == null) continue; for (ServerPlayer p : Mc.players(a[0], c)) b.removePlayer(p); }
-        });
+        Syntax.effect("add %players% to %bossbars%", SkBeeExtra::addPlayersToBars);
+        Syntax.effect("add player[s] to %bossbars%", SkBeeExtra::addSelfToBars);
+        Syntax.effect("remove %players% from %bossbars%", SkBeeExtra::removePlayersFromBars);
+        Syntax.effect("remove player[s] from %bossbars%", SkBeeExtra::removeSelfFromBars);
         Syntax.effect("show boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(true));
         Syntax.effect("hide boss bar %string%", (c, a) -> bar(Types.str(a[0].one(c))).setVisible(false));
         Syntax.cond("boss bar %string% exists", (c, a) -> findBar(Types.str(a[0].one(c))) != null);

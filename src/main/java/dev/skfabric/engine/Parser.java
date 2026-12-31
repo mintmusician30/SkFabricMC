@@ -631,7 +631,7 @@ public final class Parser {
         catch (SkriptException first) {
             // Greedy reading is only safe (and fast) on patterns with a few placeholders; on long
             // patterns with many optional groups it backtracks exponentially.
-            if (source != null && pat.types.size() <= 4) {
+            if (source != null && pat.types.size() <= 8) {
                 String[] alt = pat.matchGreedy(source);
                 if (alt != null && !java.util.Arrays.equals(alt, g)) {
                     try { return args(pat, alt); } catch (SkriptException ignored) { }

@@ -90,6 +90,10 @@ public final class GapListSyntaxPart2 {
             List<Object> rest = new ArrayList<>();
             for (Object f : fxs) {
                 if (f instanceof GameFx) { rest.add(f); continue; }
+                if (f instanceof net.minecraft.core.particles.ParticleOptions po) {
+                    for (Object lo : a[1].all(c)) { Loc l = Mc.locOf(lo); if (l != null) l.level().sendParticles(po, l.x(), l.y(), l.z(), 1, 0, 0, 0, 0); }
+                    continue;
+                }
                 String s = Types.str(f); if (s == null) continue;
                 String t = s.trim(); int count = 1; String pname = t;
                 String[] parts = t.split("\\s+", 2);
