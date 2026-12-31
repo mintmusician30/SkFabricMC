@@ -90,7 +90,7 @@ public final class SkBeeGapSyntax {
             if (a[2] != null) bar.setColor(nearest(a[2].one(c)));
             if (a[3] != null) { String st = Types.str(a[3].one(c)).toUpperCase(Locale.ROOT).replace(' ', '_'); try { bar.setOverlay(BossEvent.BossBarOverlay.valueOf(st)); } catch (IllegalArgumentException e) { throw new SkriptException("Unknown boss bar style '" + Types.str(a[3].one(c)) + "' (progress, notched_6, notched_10, notched_12, notched_20)"); } }
             if (a[4] != null) { double p = Types.toNum(a[4].one(c)); if (p > 1) p /= 100d; bar.setProgress((float) Math.max(0, Math.min(1, p))); } return List.of((Object) bar); });
-        exprDetailed("create [a] new boss[ ]bar", (a, src) -> c -> List.of((Object) newBar(c, null, Component.empty())));
+        exprDetailed("create [a[n]] new boss[ ]bar", (a, src) -> c -> List.of((Object) newBar(c, null, Component.empty())));
 
         // ---- bounds (regions)
         for (int pass = 0; pass < 2; pass++) { final boolean neg = pass == 1;

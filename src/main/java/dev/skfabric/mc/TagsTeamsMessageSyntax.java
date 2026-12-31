@@ -88,7 +88,7 @@ public final class TagsTeamsMessageSyntax {
             List<ServerPlayer> ps = a[1] == null ? (c.get("player") instanceof ServerPlayer p ? List.of(p) : List.<ServerPlayer>of()) : Mc.players(a[1], c);
             for (Object o : a[0].all(c)) { Component comp = SkriptTextComponentParity.toComponent(o); for (ServerPlayer p : ps) if (p.connection != null) p.sendSystemMessage(comp, bar); }
         });
-        for (String p : new String[]{"[a] [new] translate component[s] (from|of) %objects% [(with|using) arg[ument]s %objects%]", "[a] [new] translate component[s] (from|of) %objects%"})
+        for (String p : new String[]{"[a[n]] [new] translate component[s] (from|of) %objects% [(with|using) arg[ument]s %objects%]", "[a[n]] [new] translate component[s] (from|of) %objects%"})
             expr(p, a -> c -> { List<Object> out = new ArrayList<>(); List<Object> args = a.length > 1 && a[1] != null ? a[1].all(c) : List.of();
                 Object[] ca = args.stream().map(x -> x instanceof Component ? x : (Object) Types.str(x)).toArray();
                 for (Object k : a[0].all(c)) out.add(Component.translatable(Types.str(k), ca)); return out; });

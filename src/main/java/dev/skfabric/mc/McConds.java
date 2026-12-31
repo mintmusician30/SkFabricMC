@@ -31,6 +31,10 @@ import static dev.skfabric.engine.Syntax.condDetailed;
 public final class McConds {
     private McConds() {}
 
+    private static final Predicate<Object> IS_BLOCK = o -> o instanceof Blk
+            || (o instanceof Item it && it instanceof BlockItem)
+            || (o instanceof ItemStack st && st.getItem() instanceof BlockItem);
+
     private static void player(String suffix, Predicate<ServerPlayer> f) {
         cond("%players% (is|are) " + suffix, (c, a) -> { var l = Mc.players(a[0], c); return !l.isEmpty() && l.stream().allMatch(f); });
     }
@@ -44,7 +48,7 @@ public final class McConds {
     public static void register() {
         // ---- type checks: so `x is a/an <type>` works (not only numbers/texts); both articles accepted
         cond("%objects% (is|are) (a|an) world", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ServerLevel)) return false; return true; });
-        cond("%objects% (is|are) (a|an) block", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof Blk)) return false; return true; });
+        cond("%objects% (is|are) (a|an) block", (c, a) -> allMatch(a[0], c, IS_BLOCK));
         cond("%objects% (is|are) (a|an) location", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof Loc)) return false; return true; });
         cond("%objects% (is|are) (a|an) item", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ItemStack)) return false; return true; });
         cond("%objects% (is|are) (a|an) itemstack", (c, a) -> { var l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof ItemStack)) return false; return true; });
@@ -64,7 +68,7 @@ public final class McConds {
         typeList.add(Map.entry("living entity", o -> o instanceof LivingEntity));
         typeList.add(Map.entry("offline player", o -> o instanceof ServerPlayer || o instanceof McTypes.Off));
         typeList.add(Map.entry("world", o -> o instanceof ServerLevel));
-        typeList.add(Map.entry("block", o -> o instanceof Blk));
+        typeList.add(Map.entry("block", IS_BLOCK));
         typeList.add(Map.entry("location", o -> o instanceof Loc));
         typeList.add(Map.entry("item", o -> o instanceof ItemStack));
         typeList.add(Map.entry("itemstack", o -> o instanceof ItemStack));
@@ -177,7 +181,7 @@ public final class McConds {
         cond("%itemstack% is unbreakable", (c, a) -> a[0].one(c) instanceof ItemStack s && s.has(DataComponents.UNBREAKABLE));
         cond("%itemstack% is air", (c, a) -> { Object o = a[0].one(c); return o == null || Mc.itemOf(o) == Items.AIR || (o instanceof ItemStack s && s.isEmpty()); });
         cond("%itemstack% is edible", (c, a) -> a[0].one(c) instanceof ItemStack s && s.has(DataComponents.FOOD));
-        cond("%itemstack% is [a ]block", (c, a) -> Mc.itemOf(a[0].one(c)) instanceof BlockItem);
+        cond("%itemstack% is [a[n] ]block", (c, a) -> Mc.itemOf(a[0].one(c)) instanceof BlockItem);
         cond("%itemstack% is similar to %itemstack%", (c, a) -> Mc.itemOf(a[0].one(c)) == Mc.itemOf(a[1].one(c)));
 
         // ---- entities
@@ -255,7 +259,7 @@ public final class McConds {
             case "living entity": case "livingentity": return o -> o instanceof LivingEntity;
             case "offline player": case "offlineplayer": return o -> o instanceof ServerPlayer || o instanceof McTypes.Off;
             case "world": return o -> o instanceof ServerLevel;
-            case "block": return o -> o instanceof Blk;
+            case "block": return IS_BLOCK;
             case "location": return o -> o instanceof Loc;
             case "item": case "itemstack": return o -> o instanceof ItemStack;
             case "item type": case "itemtype": return o -> o instanceof Item;

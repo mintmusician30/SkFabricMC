@@ -23,7 +23,7 @@ public final class EvGapEvents {
     }
 
     public static void register() {
-        Syntax.event("sign change", "[player] (chang[e]|edit)[ing] [a] sign", null);
+        Syntax.event("sign change", "[player] (chang[e]|edit)[ing] [a[n]] sign", null);
         Syntax.event("sign change", "sign (chang[e]|edit)[ing]", null);
         Syntax.event("unchecked sign change", "unchecked sign change", null);
         Syntax.event("entity knockback", "%entitydatas% knockback[ed] [by %-entitydatas%]", a -> c -> {
@@ -36,9 +36,9 @@ public final class EvGapEvents {
         Syntax.event("gamemode change", "[player] game[ ]mode change [to %-gamemodes%]", keyFilter("gamemode"));
         Syntax.event("loot generate", "loot generat(e|ing)", null);
         Syntax.event("trade select", "trade select", null);
-        Syntax.event("input key toggle", "([an|player] input key|[player] %-inputkeys%) (toggle|toggling)", keyFilter("input-key"));
-        Syntax.event("input key press", "([an|player] input key|[player] %-inputkeys%) press[ing]", keyFilter("input-key"));
-        Syntax.event("input key release", "([an|player] input key|[player] %-inputkeys%) (release|releasing)", keyFilter("input-key"));
+        Syntax.event("input key toggle", "([a[n]|player] input key|[player] %-inputkeys%) (toggle|toggling)", keyFilter("input-key"));
+        Syntax.event("input key press", "([a[n]|player] input key|[player] %-inputkeys%) press[ing]", keyFilter("input-key"));
+        Syntax.event("input key release", "([a[n]|player] input key|[player] %-inputkeys%) (release|releasing)", keyFilter("input-key"));
         Syntax.event("furnace fuel burn", "[furnace] fuel burn[ing] [of %-itemtypes%]", a -> a[0] == null ? null : c -> c.get("item") != null && Mc.itemMatches(c.get("item"), a[0].all(c)));
         Syntax.event("block explode", "block explode", null);
         Syntax.event("dialog click", "[player] dialog click[ed] [with id %-string%]", a -> a[0] == null ? null : c -> Types.str(a[0].one(c)).equals(String.valueOf(c.get("dialog-id"))));
@@ -97,7 +97,7 @@ public final class EvGapEvents {
         Syntax.event("spawn", "spawner spawn[ing] [of %entitydatas%]", a -> c -> c.get("entity") instanceof net.minecraft.world.entity.Entity e && e.entityTags().contains("skfabric_spawner") && (a[0] == null || Mc.entityMatches(e, a[0].all(c))));
         for (String[] k : new String[][]{{"toggle", "toggle|toggling"}, {"press", "press[ing]"}, {"release", "release|releasing"}}) {
             Syntax.event("input key " + k[0], "[player] (" + k[1] + ") of %-inputkeys%", keyFilter("input-key"));
-            Syntax.event("input key " + k[0], "[player] (" + k[1] + ") of (an|any) input key", null);
+            Syntax.event("input key " + k[0], "[player] (" + k[1] + ") of (a[n]|any) input key", null);
         }
 
         // `at 6:00 [in world]`: fires once per matching in-game time of day
@@ -138,8 +138,8 @@ public final class EvGapEvents {
         Syntax.event("connection validate login", "[player] connection validate (:login|config[uration])", null);
         Syntax.event("connection validate login", "connection validate (:login|config[uration])", null);
         Syntax.event("input key toggle", "[player] (toggle|toggling|1:press[ing]|2:release|2:releasing) of %-inputkeys%", keyFilter("input-key"));
-        Syntax.event("input key toggle", "[player] (toggle|toggling|1:press[ing]|2:release|2:releasing) of (an|any) input key", null);
-        Syntax.event("input key toggle", "([an|player] input key) (toggle|toggling|1:press[ing]|2:release|2:releasing)", null);
+        Syntax.event("input key toggle", "[player] (toggle|toggling|1:press[ing]|2:release|2:releasing) of (a[n]|any) input key", null);
+        Syntax.event("input key toggle", "([a[n]|player] input key) (toggle|toggling|1:press[ing]|2:release|2:releasing)", null);
         Syntax.event("input key toggle", "[player] %-inputkeys% (toggle|toggling|1:press[ing]|2:release|2:releasing)", keyFilter("input-key"));
         Syntax.event("at time", "at %times% [in] real time", null);
         Syntax.event("connection validate login", "player connection validate (:login|config[uration])", null);

@@ -53,10 +53,10 @@ public final class SkriptCombatEntityParity {
         });
 
         // ---- damage sources
-        expr("[a] [new] damage source (of|from) %objects%[ caused by %-entity%][ directly (by|from) %-entity%][ at %-location%]", a -> Expr.fn(c -> {
+        expr("[a[n]] [new] damage source (of|from) %objects%[ caused by %-entity%][ directly (by|from) %-entity%][ at %-location%]", a -> Expr.fn(c -> {
             Mc.Loc l = a[3] == null ? null : Mc.locOf(a[3].one(c));
             return source(a[0].one(c), a[2] == null ? null : (Entity) a[2].one(c), a[1] == null ? null : (Entity) a[1].one(c), l == null ? null : new Vec3(l.x(), l.y(), l.z())); }));
-        expr("[a] custom damage source[ (with|using) [the|a] [damage type [of]] %-objects%]", a -> Expr.fn(c -> source(a[0] == null ? "generic" : a[0].one(c), null, null, null)));
+        expr("[a[n]] custom damage source[ (with|using) [the|a[n]] [damage type [of]] %-objects%]", a -> Expr.fn(c -> source(a[0] == null ? "generic" : a[0].one(c), null, null, null)));
         add("causing entity", o -> o instanceof DamageSource d ? d.getEntity() : null, null);
         add("direct entity", o -> o instanceof DamageSource d ? d.getDirectEntity() : null, null);
         add("damage type", o -> o instanceof DamageSource d ? d.getMsgId() : null, null);

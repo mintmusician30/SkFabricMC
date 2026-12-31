@@ -141,7 +141,7 @@ public final class CoreSyntax {
             public boolean isList() { return true; }
             public List<Object> all(Ctx c) { List<Object> l = a[1].all(c); int k = (int) Math.max(0, Math.min(l.size(), n(a[0], c))); return new ArrayList<>(l.subList(l.size() - k, l.size())); }
         });
-        Syntax.expr("[a] random (element|object|value|entry) (of|out of|from|in) %objects%", a -> Expr.fn(c -> { List<Object> l = a[0].all(c); return l.isEmpty() ? null : l.get(ThreadLocalRandom.current().nextInt(l.size())); }));
+        Syntax.expr("[a[n]] random (element|object|value|entry) (of|out of|from|in) %objects%", a -> Expr.fn(c -> { List<Object> l = a[0].all(c); return l.isEmpty() ? null : l.get(ThreadLocalRandom.current().nextInt(l.size())); }));
         Syntax.expr("first element of %objects%", a -> Expr.fn(c -> { List<Object> l = a[0].all(c); return l.isEmpty() ? null : l.get(0); }));
         Syntax.expr("last element of %objects%", a -> Expr.fn(c -> { List<Object> l = a[0].all(c); return l.isEmpty() ? null : l.get(l.size() - 1); }));
         Syntax.expr("reversed %objects%", a -> c -> { List<Object> l = a[0].all(c); Collections.reverse(l); return l; });

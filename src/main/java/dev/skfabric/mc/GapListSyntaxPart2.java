@@ -113,7 +113,7 @@ public final class GapListSyntaxPart2 {
             List<ServerPlayer> ps = a[2] != null ? Mc.players(a[2], c) : a[3] != null ? Mc.players(a[3], c) : null;
             for (Object f : fxs) play((GameFx) f, l, ps, -1, c);
         });
-        effect("(play|show|draw) %objects% [%-directions% %locations%] (in|with) [a] [view] (radius|range) [of] %number%", (c, a) -> {
+        effect("(play|show|draw) %objects% [%-directions% %locations%] (in|with) [a[n]] [view] (radius|range) [of] %number%", (c, a) -> {
             List<Object> fxs = playFx(a[0], c); Loc l = playLoc(a[1], c); if (l == null) throw new SkriptException("No location to play the game effect at");
             Expr re = a.length > 3 && a[3] != null ? a[3] : (a.length > 2 ? a[2] : null); double radius = re == null ? 16 : Types.toNum(re.one(c));
             for (Object f : fxs) play((GameFx) f, l, null, radius, c);

@@ -113,7 +113,7 @@ public final class SkBeeExtra {
                 (o, v) -> { if (o instanceof ServerBossEvent b && v != null) b.setVisible(Types.truthy(v)); });
         Props.def("boss bar players|bar players|bossbar players", o -> o instanceof ServerBossEvent b ? new ArrayList<Object>(b.getPlayers()) : null, null);
         // ---------------------------------------------------------- boss bars
-        Syntax.effect("create [a] [new] boss bar %string% (titled|with title) %string%", (c, a) -> {
+        Syntax.effect("create [a[n]] [new] boss bar %string% (titled|with title) %string%", (c, a) -> {
             String id = barKey(Types.str(a[0].one(c)));
             if (BARS.containsKey(id)) throw new SkriptException("Boss bar '" + id + "' already exists");
             newBar(id, Mc.text(Types.str(a[1].one(c))), c.script);

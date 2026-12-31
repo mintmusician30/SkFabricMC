@@ -87,9 +87,9 @@ public final class ExtraTextVectorSyntax {
         Syntax.effect("rotate %~vectors% by x %number%, y %number%(, [and]| and) z %number%", (c, a) -> rotateEffect(a[0], c, (v, cc) -> rotZ(rotY(rotX(v, n(a[1], cc)), n(a[2], cc)), n(a[3], cc))));
 
         // ---- SkBee weighted lists
-        Syntax.expr("[a] new weighted[ ]list", a -> Expr.fn(c -> new WeightedList()));
-        Syntax.effect("add %object% to %weightedlist% with [a] weight [of] %number%", (c, a) -> weighted(a[1], c).add(a[0].one(c), n(a[2], c)));
-        Syntax.effect("add %object% with [a] weight [of] %number% to %weightedlist%", (c, a) -> weighted(a[2], c).add(a[0].one(c), n(a[1], c)));
+        Syntax.expr("[a[n]] new weighted[ ]list", a -> Expr.fn(c -> new WeightedList()));
+        Syntax.effect("add %object% to %weightedlist% with [a[n]] weight [of] %number%", (c, a) -> weighted(a[1], c).add(a[0].one(c), n(a[2], c)));
+        Syntax.effect("add %object% with [a[n]] weight [of] %number% to %weightedlist%", (c, a) -> weighted(a[2], c).add(a[0].one(c), n(a[1], c)));
         Syntax.expr("[%-number%] random weighted element[s] (of|from) %weightedlist%", a -> c -> {
             WeightedList w = weighted(a[1], c); int k = a[0] == null ? 1 : (int) n(a[0], c); List<Object> o = new ArrayList<>();
             for (int i = 0; i < Math.min(k, 10_000); i++) { Object x = w.pick(java.util.concurrent.ThreadLocalRandom.current()); if (x != null) o.add(x); }
@@ -97,7 +97,7 @@ public final class ExtraTextVectorSyntax {
         });
 
         // ---- text components (plain & text in SkFabric; converted to chat components when sent)
-        Syntax.expr("[a] [new] (text|rawtext) component[s] (from|of) %strings%", a -> a[0]);
+        Syntax.expr("[a[n]] [new] (text|rawtext) component[s] (from|of) %strings%", a -> a[0]);
         for (boolean rx : new boolean[]{false, true}) for (boolean first : new boolean[]{false, true}) for (boolean cs : new boolean[]{false, true}) for (boolean inFirst : new boolean[]{true, false}) {
             String head = "component " + (rx ? "regex " : "") + "replace " + (first ? "first " : "");
             String tail = cs ? " with case sensitivity" : "";

@@ -252,7 +252,7 @@ public final class AdditionalSyntax {
 
     public static void registerLate() {
         // ---- grow / create / generate trees
-        directed("(grow|create|generate) [a] tree [of type %treetype%] %DL%", (c, a, locs) -> {
+        directed("(grow|create|generate) [a[n]] tree [of type %treetype%] %DL%", (c, a, locs) -> {
             String type = a[0] == null ? "oak" : Types.str(a[0].one(c)).trim();
             if (type.isEmpty()) throw new SkriptException("Expected a tree type");
             for (Object l : locs) hooks.growTree(type, l);
@@ -264,7 +264,7 @@ public final class AdditionalSyntax {
         });
         // ---- fireworks: the catalogue slot is "at %locations%"
         for (String verb : new String[]{"(launch|deploy)", "launch", "deploy"}) {
-            String p = verb + " [[a] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]";
+            String p = verb + " [[a[n]] firework [with effect[s]]] %fireworkeffects% at %locations% [([with] (duration|power)|timed) %number%]";
             Syntax.effect(p, (c, a) -> {
                 List<FireworkSpec> specs = new ArrayList<>();
                 for (Object o : a[0].all(c)) {
@@ -280,10 +280,10 @@ public final class AdditionalSyntax {
             });
         }
         // ---- warden disturbance with a direction (the older `at %location%` form already exists)
-        directed("make %livingentities% sense [a] disturbance %DL%", (c, a, locs) -> {
+        directed("make %livingentities% sense [a[n]] disturbance %DL%", (c, a, locs) -> {
             for (Object e : a[0].all(c)) for (Object l : locs) hooks.senseDisturbance(e, l);
         });
-        Syntax.effect("make %livingentities% sense [a] disturbance %direction% %location%", (c, a) -> {
+        Syntax.effect("make %livingentities% sense [a[n]] disturbance %direction% %location%", (c, a) -> {
             double[] d = offsetOf(a[1].one(c));
             for (Object e : a[0].all(c)) for (Object l : shifted(a[2], c, d)) hooks.senseDisturbance(e, l);
         });

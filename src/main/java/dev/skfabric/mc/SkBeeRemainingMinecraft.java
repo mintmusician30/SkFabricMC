@@ -225,8 +225,8 @@ public final class SkBeeRemainingMinecraft {
         cond("%blocks% (is|are) locked", (c, a) -> all(a[0].all(c), o -> be(o) instanceof BaseContainerBlockEntity b && b.isLocked()));
         cond("%blocks% (isn't|is not|aren't|are not) locked", (c, a) -> all(a[0].all(c), o -> !(be(o) instanceof BaseContainerBlockEntity b && b.isLocked())));
 
-        cond("hit is [a] critical", (c, a) -> critical(c));
-        cond("hit (isn't|is not) [a] critical", (c, a) -> !critical(c));
+        cond("hit is [a[n]] critical", (c, a) -> critical(c));
+        cond("hit (isn't|is not) [a[n]] critical", (c, a) -> !critical(c));
 
         cond("%entities% (is|are) tick frozen", (c, a) -> all(a[0].all(c), o -> o instanceof Entity e && Mc.server != null && Mc.server.tickRateManager().isEntityFrozen(e)));
         cond("%entities% (isn't|is not|aren't|are not) tick frozen", (c, a) -> all(a[0].all(c), o -> o instanceof Entity e && Mc.server != null && !Mc.server.tickRateManager().isEntityFrozen(e)));

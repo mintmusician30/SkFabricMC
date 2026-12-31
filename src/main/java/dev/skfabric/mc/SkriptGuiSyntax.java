@@ -36,7 +36,7 @@ public final class SkriptGuiSyntax {
     private static volatile Gui LAST;
 
     public static void register() {
-        BodySections.register("create [a] gui with [virtual] chest inventory with %number% row[s] named %string%", (c, a, body, next) -> {
+        BodySections.register("create [a[n]] gui with [virtual] chest inventory with %number% row[s] named %string%", (c, a, body, next) -> {
             int rows = Math.max(1, Math.min(6, (int) Types.toNum(a[0].one(c))));
             Gui gui = new Gui(rows, Mc.str(a[1], c));
             Gui prev = BUILDING.get();

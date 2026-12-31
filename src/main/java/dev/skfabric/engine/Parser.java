@@ -947,7 +947,7 @@ public final class Parser {
         return -1;
     }
 
-    /** Splits "a %expr% b" into literal strings and parsed expressions; %% is a literal percent. */
+    /** Splits "(a|an) %expr% b" into literal strings and parsed expressions; %% is a literal percent. */
     private List<Object> interp(String t) {
         List<Object> out = new ArrayList<>();
         StringBuilder lit = new StringBuilder();

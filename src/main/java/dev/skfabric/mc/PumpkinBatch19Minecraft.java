@@ -22,7 +22,7 @@ public final class PumpkinBatch19Minecraft {
 
     public static void register() {
         // 003: warden disturbance at a location
-        effect("make %livingentities% sense [a] disturbance at %location%", (c, a) -> {
+        effect("make %livingentities% sense [a[n]] disturbance at %location%", (c, a) -> {
             Loc l = Mc.needLoc(a[1], c);
             for (LivingEntity e : living(a[0], c)) if (e instanceof net.minecraft.world.entity.monster.warden.Warden w) net.minecraft.world.entity.monster.warden.WardenAi.setDisturbanceLocation(w, net.minecraft.core.BlockPos.containing(l.x(), l.y(), l.z()));
         });
@@ -46,8 +46,8 @@ public final class PumpkinBatch19Minecraft {
         // events (hooks in Gen*Mixin; unverified targets)
         event("leash", "[:player] leash[ing] [of %-entitydatas%]", a -> a.length == 0 || a[0] == null ? null : c -> Mc.entityMatches(c.get("entity"), a[0].all(c)));
         event("unleash", "[:player] unleash[ing] [of %-entitydatas%]", a -> a[0] == null ? null : c -> Mc.entityMatches(c.get("entity"), a[0].all(c)));
-        event("pressure plate", "[step[ping] on] [a] [pressure] plate", a -> null);
-        event("tripwire", "(trip|[step[ping] on] [a] tripwire)", a -> null);
+        event("pressure plate", "[step[ping] on] [a[n]] [pressure] plate", a -> null);
+        event("tripwire", "(trip|[step[ping] on] [a[n]] tripwire)", a -> null);
         event("world spawn change", "[world] spawn change", a -> null);
         event("sponge absorb", "sponge absorb", a -> null);
         event("enchant prepare", "[item] enchant prepare", a -> null);
@@ -57,7 +57,7 @@ public final class PumpkinBatch19Minecraft {
         event("portal create", "portal creat(e|ion)", a -> null);
         event("item merge", "(item[ ][stack]|[item] %-itemtypes%) merg(e|ing)", a -> a[0] == null ? null : c -> Mc.itemMatches(c.get("entity"), a[0].all(c)));
         event("item merge", "item[ ][stack] merg(e|ing) [[of] %-itemtypes%]", a -> a[0] == null ? null : c -> Mc.itemMatches(c.get("entity"), a[0].all(c)));
-        event("zombie break door", "zombie break[ing] [a] [wood[en]] door", a -> null);
+        event("zombie break door", "zombie break[ing] [a[n]] [wood[en]] door", a -> null);
         event("send commands list", "send[ing] [of [the]] [server] command[s] list", a -> null);
         event("vehicle entity collision", "vehicle (collision|entity collision) [(with|of) [a[n]] %-entitydatas%]", a -> null);
     }

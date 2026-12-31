@@ -85,10 +85,10 @@ public final class PumpkinBatch16 {
         Syntax.cond("%players% (can('t|not)|(is|are)(n't| not) allowed to) build [at] %locations%", (c, a) -> !canBuild(a[0], a[1], c));
 
         // ---- 565: member / owner ----
-        Syntax.cond("%offlineplayers% (is|are) [a] member of [[the] region] %regions%", (c, a) -> person(a[0], a[1], c, false));
-        Syntax.cond("%offlineplayers% (is|are)(n't| not) [a] member of [[the] region] %regions%", (c, a) -> !person(a[0], a[1], c, false));
-        Syntax.cond("%offlineplayers% (is|are) [the|an] owner of [[the] region] %regions%", (c, a) -> person(a[0], a[1], c, true));
-        Syntax.cond("%offlineplayers% (is|are)(n't| not) [the|an] owner of [[the] region] %regions%", (c, a) -> !person(a[0], a[1], c, true));
+        Syntax.cond("%offlineplayers% (is|are) [a[n]] member of [[the] region] %regions%", (c, a) -> person(a[0], a[1], c, false));
+        Syntax.cond("%offlineplayers% (is|are)(n't| not) [a[n]] member of [[the] region] %regions%", (c, a) -> !person(a[0], a[1], c, false));
+        Syntax.cond("%offlineplayers% (is|are) [the|a[n]] owner of [[the] region] %regions%", (c, a) -> person(a[0], a[1], c, true));
+        Syntax.cond("%offlineplayers% (is|are)(n't| not) [the|a[n]] owner of [[the] region] %regions%", (c, a) -> !person(a[0], a[1], c, true));
 
         // ---- 566: members / owners ----
         Syntax.expr("[(all|the)] members of [[the] region[s]] %regions%", a -> list(c -> people(a[0], c, false)));
@@ -135,13 +135,13 @@ public final class PumpkinBatch16 {
         Syntax.expr("[the] region (named|called) %string%", a -> Expr.fn(c -> Regions.get(Types.str(a[0].one(c)))));
 
         // ---- 569: region enter / leave (fired by the Minecraft layer's position tracker) ----
-        Syntax.event("region enter", "enter[ing] [of] ([a] region|[the] region %-regions%)", a -> regionFilter(a[0]));
+        Syntax.event("region enter", "enter[ing] [of] ([a[n]] region|[the] region %-regions%)", a -> regionFilter(a[0]));
         Syntax.event("region enter", "region enter[ing]", a -> null);
-        Syntax.event("region leave", "(leav(e|ing)|exit[ing]) [of] ([a] region|[the] region %-regions%)", a -> regionFilter(a[0]));
+        Syntax.event("region leave", "(leav(e|ing)|exit[ing]) [of] ([a[n]] region|[the] region %-regions%)", a -> regionFilter(a[0]));
         Syntax.event("region leave", "region (leav(e|ing)|exit[ing])", a -> null);
 
         // ---- SkFabric extras: make and manage regions (NOT Pumpkin parity) ----
-        Syntax.effect("create [a] region %string% from %location% to %location%", (c, a) ->
+        Syntax.effect("create [a[n]] region %string% from %location% to %location%", (c, a) ->
                 Regions.create(Types.str(a[0].one(c)), Regions.locator.apply(a[1].one(c)), Regions.locator.apply(a[2].one(c))));
         Syntax.effect("(delete|remove) [the] region %string%", (c, a) -> {
             String n = Types.str(a[0].one(c));

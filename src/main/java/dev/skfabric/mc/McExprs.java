@@ -100,7 +100,7 @@ public final class McExprs {
             if (x == null || y == null) throw new SkriptException("Expected a location");
             return x.vec().distanceTo(y.vec());
         }));
-        expr("[a ]chest inventory with %number% rows[ named %string%]", a -> Expr.fn(c -> {
+        expr("[a[n] ]chest inventory with %number% rows[ named %string%]", a -> Expr.fn(c -> {
             SimpleContainer cont = new SimpleContainer(9 * (int) Math.max(1, Math.min(6, Mc.num(a[0], c, 3))));
             if (a[1] != null) TITLES.put(cont, Mc.str(a[1], c));
             return cont;

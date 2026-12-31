@@ -110,7 +110,7 @@ public final class PumpkinBatch18Minecraft {
         });
 
         // 078: grow tree (explicit-location forms; delegate to the existing `grow tree of type %treetype% at %location%` handler)
-        effectDetailed("(grow|create|generate) [a] tree [of type %-treetype%] at %location%", (c, a, s) -> growTree(c, a[0] == null ? "oak" : Types.str(a[0].one(c)), a[1]));
+        effectDetailed("(grow|create|generate) [a[n]] tree [of type %-treetype%] at %location%", (c, a, s) -> growTree(c, a[0] == null ? "oak" : Types.str(a[0].one(c)), a[1]));
         effectDetailed("(grow|create|generate) %treetype% at %location%", (c, a, s) -> growTree(c, Types.str(a[0].one(c)), a[1]));
 
         // 126: respawn anchors work in worlds

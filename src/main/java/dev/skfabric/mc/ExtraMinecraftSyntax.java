@@ -31,9 +31,9 @@ public final class ExtraMinecraftSyntax {
 
     public static void register() {
         // ---- locations
-        expr("%locations% with [a] yaw [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, (float) Mc.num(a[1], c, 0), null)); return o; });
-        expr("%locations% with [a] pitch [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, null, (float) Mc.num(a[1], c, 0))); return o; });
-        expr("%locations% with [a] yaw [of] %number% and [a] pitch [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, (float) Mc.num(a[1], c, 0), (float) Mc.num(a[2], c, 0))); return o; });
+        expr("%locations% with [a[n]] yaw [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, (float) Mc.num(a[1], c, 0), null)); return o; });
+        expr("%locations% with [a[n]] pitch [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, null, (float) Mc.num(a[1], c, 0))); return o; });
+        expr("%locations% with [a[n]] yaw [of] %number% and [a[n]] pitch [of] %number%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object l : a[0].all(c)) o.add(withRot(l, (float) Mc.num(a[1], c, 0), (float) Mc.num(a[2], c, 0))); return o; });
 
         // ---- server text
         expr("[the] default (MOTD|message of [the] day)", a -> Expr.fn(c -> Mc.server.getMotd()));

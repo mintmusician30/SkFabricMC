@@ -167,8 +167,8 @@ public final class EntityItemWorldGapSyntax {
         Props.defPriority("item display transform|item transform|display item transform", o -> o instanceof Display.ItemDisplay d ? enumName(net.minecraft.world.item.ItemDisplayContext.BY_ID.apply(((byte) dget(d, I, "DATA_ITEM_DISPLAY_ID")) & 0xFF)) : null,
                 (o, v) -> { if (o instanceof Display.ItemDisplay d) dset(d, I, "DATA_ITEM_DISPLAY_ID", (byte) enumOf(net.minecraft.world.item.ItemDisplayContext.class, v).getId()); });
         // drop shadow
-        pair("%displays%'[s] text (has|have) [a] (drop|text) shadow", "%displays%'[s] text (doesn't|does not|do not|don't) have [a] (drop|text) shadow", o -> shadowed(o));
-        pair("[[the] text of] %displays% (has|have) [a] (drop|text) shadow", "[[the] text of] %displays% (doesn't|does not|do not|don't) have [a] (drop|text) shadow", o -> shadowed(o));
+        pair("%displays%'[s] text (has|have) [a[n]] (drop|text) shadow", "%displays%'[s] text (doesn't|does not|do not|don't) have [a[n]] (drop|text) shadow", o -> shadowed(o));
+        pair("[[the] text of] %displays% (has|have) [a[n]] (drop|text) shadow", "[[the] text of] %displays% (doesn't|does not|do not|don't) have [a[n]] (drop|text) shadow", o -> shadowed(o));
         for (String p : new String[]{"(remove|clear) (drop|text) shadow from %displays%'[s] text", "(remove|clear) (drop|text) shadow from [[the] text of] %displays%"})
             effect(p, (c, a) -> { for (Object o : a[0].all(c)) if (o instanceof Display.TextDisplay d) dset(d, T, "DATA_STYLE_FLAGS_ID", (byte) (((byte) dget(d, T, "DATA_STYLE_FLAGS_ID")) & ~1)); });
         cond("%displays% (is|are) visible through (blocks|walls)", (c, a) -> all(a[0], c, o -> o instanceof Display.TextDisplay d && (((byte) dget(d, T, "DATA_STYLE_FLAGS_ID")) & 2) != 0));
@@ -194,19 +194,19 @@ public final class EntityItemWorldGapSyntax {
         Props.defPriority("age", o -> o instanceof net.minecraft.world.entity.AgeableMob m ? new Types.Timespan(Math.abs(m.getAge())) : null,
                 (o, v) -> { if (o instanceof net.minecraft.world.entity.AgeableMob m) m.setAge(-Math.abs(ticks(v))); });
         pair("%livingentities% (is|are) in lov(e|ing) [state|mode]", "%livingentities% (isn't|is not|aren't|are not) in lov(e|ing) [state|mode]", o -> o instanceof Animal a && a.isInLove());
-        cond("%livingentities% (is|are) [an] adult", (c, a) -> all(a[0], c, o -> o instanceof net.minecraft.world.entity.AgeableMob m ? m.getAge() >= 0 : o instanceof LivingEntity l && !l.isBaby()));
+        cond("%livingentities% (is|are) [a[n]] adult", (c, a) -> all(a[0], c, o -> o instanceof net.minecraft.world.entity.AgeableMob m ? m.getAge() >= 0 : o instanceof LivingEntity l && !l.isBaby()));
         cond("%livingentities% (is|are) playing dead", (c, a) -> all(a[0], c, o -> o instanceof Axolotl x && x.isPlayingDead()));
         pair("%livingentities% (has|have) (ai|artificial intelligence)", "%livingentities% (doesn't|does not|do not|don't) have (ai|artificial intelligence)", o -> o instanceof Mob m && !m.isNoAi());
-        cond("%livingentities% (has|have) ((any|a) horn|left:[a] left horn[s]|right:[a] right horn[s]|both:both horns)", (c, a) -> all(a[0], c, o -> o instanceof Goat g && (g.hasLeftHorn() || g.hasRightHorn())));
-        cond("%livingentities% (doesn't|does not|do not|don't) have ((any|a) horn|left:[a] left horn[s]|right:[a] right horn[s]|both:both horns)", (c, a) -> none(a[0], c, o -> o instanceof Goat g && (g.hasLeftHorn() || g.hasRightHorn())));
-        cond("%livingentities% (has|have) ([any|a[n]] [active] potion effect[s]|[any|a] potion effect[s] active)", (c, a) -> all(a[0], c, o -> o instanceof LivingEntity l && !l.getActiveEffects().isEmpty()));
-        cond("%livingentities% (doesn't|does not|do not|don't) have ([any|a[n]] [active] potion effect[s]|[any|a] potion effect[s] active)", (c, a) -> none(a[0], c, o -> o instanceof LivingEntity l && !l.getActiveEffects().isEmpty()));
+        cond("%livingentities% (has|have) ((any|a[n]) horn|left:[a[n]] left horn[s]|right:[a[n]] right horn[s]|both:both horns)", (c, a) -> all(a[0], c, o -> o instanceof Goat g && (g.hasLeftHorn() || g.hasRightHorn())));
+        cond("%livingentities% (doesn't|does not|do not|don't) have ((any|a[n]) horn|left:[a[n]] left horn[s]|right:[a[n]] right horn[s]|both:both horns)", (c, a) -> none(a[0], c, o -> o instanceof Goat g && (g.hasLeftHorn() || g.hasRightHorn())));
+        cond("%livingentities% (has|have) ([any|a[n]] [active] potion effect[s]|[any|a[n]] potion effect[s] active)", (c, a) -> all(a[0], c, o -> o instanceof LivingEntity l && !l.getActiveEffects().isEmpty()));
+        cond("%livingentities% (doesn't|does not|do not|don't) have ([any|a[n]] [active] potion effect[s]|[any|a[n]] potion effect[s] active)", (c, a) -> none(a[0], c, o -> o instanceof LivingEntity l && !l.getActiveEffects().isEmpty()));
         cond("%entities% (has|have) [the] score[ ]board tag[s] %strings%", (c, a) -> { Set<String> t = tags(a[1], c); return all(a[0], c, o -> o instanceof Entity e && e.entityTags().containsAll(t)); });
         cond("%entities% (doesn't|does not|do not|don't) have [the] score[ ]board tag[s] %strings%", (c, a) -> { Set<String> t = tags(a[1], c); return none(a[0], c, o -> o instanceof Entity e && e.entityTags().containsAll(t)); });
         cond("%entities% (is|are) riding [%-entitydatas/entities%]", (c, a) -> { List<Object> specs = a[1] == null ? List.of() : a[1].all(c); return all(a[0], c, o -> o instanceof Entity e && e.getVehicle() != null && (specs.isEmpty() || Mc.entityMatches(e.getVehicle(), specs))); });
         cond("%livingentities% (is|are) wearing %itemtypes%", (c, a) -> { List<Object> specs = a[1].all(c); return all(a[0], c, o -> { if (!(o instanceof LivingEntity l)) return false; for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) if (slot.isArmor() && !l.getItemBySlot(slot).isEmpty() && Mc.itemMatches(l.getItemBySlot(slot), specs)) return true; return false; }); });
-        cond("%blocks/entities% (has|have) [a] loot[ ]table", (c, a) -> all(a[0], c, o -> lootTable(o) != null));
-        cond("%blocks/entities% (doesn't|does not|do not|don't) have [a] loot[ ]table", (c, a) -> none(a[0], c, o -> lootTable(o) != null));
+        cond("%blocks/entities% (has|have) [a[n]] loot[ ]table", (c, a) -> all(a[0], c, o -> lootTable(o) != null));
+        cond("%blocks/entities% (doesn't|does not|do not|don't) have [a[n]] loot[ ]table", (c, a) -> none(a[0], c, o -> lootTable(o) != null));
         cond("%blocks/entities% (is|are) lootable", (c, a) -> all(a[0], c, o -> lootTable(o) != null));
         effect("close inventory view of %players%", (c, a) -> { for (ServerPlayer p : Mc.of(a[0], c, ServerPlayer.class)) p.closeContainer(); });
     }
@@ -270,7 +270,7 @@ public final class EntityItemWorldGapSyntax {
     }
 
     private static void worldBorders() {
-        expr("[a] [new] virtual world[ ]border", a -> c -> new ArrayList<Object>(List.of(new WorldBorder())));
+        expr("[a[n]] [new] virtual world[ ]border", a -> c -> new ArrayList<Object>(List.of(new WorldBorder())));
         Props.defPriority("world border|worldborder|border",
                 o -> o instanceof WorldBorder ? null : border(o),
                 (o, v) -> {
@@ -307,7 +307,7 @@ public final class EntityItemWorldGapSyntax {
         Props.defPriority("max height", o -> o instanceof ServerLevel l ? (Object) (double) l.getMaxY() : null, null);
         for (String[] w : new String[][]{{"expand|grow", "+"}, {"contract|shrink", "-"}}) {
             final boolean grow = w[1].equals("+");
-            for (String p : new String[]{"(" + w[0] + ") %worldborders%['s (diameter|:radius)] (by|:to) %number% [over [a period of] %-timespan%]", "(" + w[0] + ") [[the] (diameter|:radius) of] %worldborders% (by|:to) %number% [over [a period of] %-timespan%]"})
+            for (String p : new String[]{"(" + w[0] + ") %worldborders%['s (diameter|:radius)] (by|:to) %number% [over [a[n] period of] %-timespan%]", "(" + w[0] + ") [[the] (diameter|:radius) of] %worldborders% (by|:to) %number% [over [a[n] period of] %-timespan%]"})
                 effectDetailed(p, (c, a, src) -> {
                     String lc = src.toLowerCase(Locale.ROOT); boolean radius = lc.contains("radius"), to = lc.matches(".*\\bto\\b.*");
                     double amount = Types.toNum(a[1].one(c)) * (radius ? 2 : 1);
@@ -332,7 +332,7 @@ public final class EntityItemWorldGapSyntax {
         Props.defPriority("simulation distance|simulation distances", o -> o instanceof ServerLevel && Mc.server != null ? (Object) (double) Mc.server.getPlayerList().getSimulationDistance() : null,
                 (o, v) -> { if (o instanceof ServerLevel && Mc.server != null) Mc.server.getPlayerList().setSimulationDistance((int) Types.toNum(v)); });
         for (boolean yaw : new boolean[]{true, false})
-            expr("%locations% with [a] " + (yaw ? "yaw" : "pitch") + " [of] %number%", a -> c -> {
+            expr("%locations% with [a[n]] " + (yaw ? "yaw" : "pitch") + " [of] %number%", a -> c -> {
                 List<Object> out = new ArrayList<>();
                 for (Object o : a[0].all(c)) { Mc.Loc l = Mc.locOf(o); if (l == null) continue; float v = flt(a[1].one(c)); out.add(yaw ? new Mc.Loc(l.level(), l.x(), l.y(), l.z(), v, l.pitch()) : new Mc.Loc(l.level(), l.x(), l.y(), l.z(), l.yaw(), v)); }
                 return out; });

@@ -37,7 +37,7 @@ public final class PumpkinValueExpressions {
 
     public static void register() {
         // Catalog record 101: indefinite timespans.
-        Syntax.expr("[an] (indefinite|infinite) (duration|timespan)", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
+        Syntax.expr("[a[n]] (indefinite|infinite) (duration|timespan)", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
 
         // Catalog records 102-116: Java numeric boundary and IEEE-754 constants.
         Syntax.expr("[the] min[imum] double value", a -> Expr.constant(Double.MIN_VALUE));
@@ -179,7 +179,7 @@ public final class PumpkinValueExpressions {
         }));
 
         // Catalog record 335: random UUID generation.
-        Syntax.expr("[a] random uuid", a -> Expr.fn(c -> UUID.randomUUID().toString()));
+        Syntax.expr("[a[n]] random uuid", a -> Expr.fn(c -> UUID.randomUUID().toString()));
 
         // Catalog record 172: collection cardinality.
         Syntax.expr("[the] (amount|number|size) of %objects%", a -> Expr.fn(c -> {

@@ -62,7 +62,7 @@ public final class AdditionalMinecraft {
         };
         AdditionalSyntax.blockMatcher = Mc::itemMatches;
         AdditionalSyntax.bannerItem = AdditionalMinecraft::bannerPatternItem;
-        Syntax.expr("[a] %bannerpatterntype% colo[u]red %color%", a -> Expr.fn(c -> {
+        Syntax.expr("[a[n]] %bannerpatterntype% colo[u]red %color%", a -> Expr.fn(c -> {
             Object t = a[0].one(c);
             AdditionalSyntax.BannerPatternType type = t instanceof AdditionalSyntax.BannerPatternType b ? b : null;
             if (type == null) throw new SkriptException("Unknown banner pattern: " + (t == null ? "<none>" : Types.str(t)));

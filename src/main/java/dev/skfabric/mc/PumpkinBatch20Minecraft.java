@@ -75,9 +75,9 @@ public final class PumpkinBatch20Minecraft {
         });
         cond("(is PvP|PvP is) enabled [in %worlds%]", (c, a) -> pvp(true));
         cond("(is PvP|PvP is) disabled [in %worlds%]", (c, a) -> pvp(false));
-        cond("%players% (has|have) %itemtypes% on [(item|a)] cooldown", (c, a) -> cooldown(c, a, true));
-        cond("%players% (doesn't|does not|do not|don't) have %itemtypes% on [(item|a)] cooldown", (c, a) -> cooldown(c, a, false));
-        cond("%players% (doesn't|does not|do not|don't) have [([an] item|a)] cooldown (on|for) %itemtypes%", (c, a) -> cooldown(c, a, false));
+        cond("%players% (has|have) %itemtypes% on [(item|a[n])] cooldown", (c, a) -> cooldown(c, a, true));
+        cond("%players% (doesn't|does not|do not|don't) have %itemtypes% on [(item|a[n])] cooldown", (c, a) -> cooldown(c, a, false));
+        cond("%players% (doesn't|does not|do not|don't) have [([a[n]] item|a[n])] cooldown (on|for) %itemtypes%", (c, a) -> cooldown(c, a, false));
         cond("%players% can see %entities%", (c, a) -> canSee(c, a, true));
         cond("%players% can('t| not) see %entities%", (c, a) -> canSee(c, a, false));
     }

@@ -23,10 +23,10 @@ public final class PumpkinBatch9Expressions {
         hash("MD5", "MD5"); hash("SHA-256", "SHA-256"); hash("SHA-384", "SHA-384"); hash("SHA-512", "SHA-512");
 
         // Record 219: unit direction vector from yaw/pitch (Minecraft look-vector convention).
-        Syntax.expr("[a] [new] vector (from|with) yaw %number% and pitch %number%", a -> Expr.fn(c -> fromYawPitch(1, n(a[0], c), n(a[1], c))));
-        Syntax.expr("[a] [new] vector (from|with) pitch %number% and yaw %number%", a -> Expr.fn(c -> fromYawPitch(1, n(a[1], c), n(a[0], c))));
+        Syntax.expr("[a[n]] [new] vector (from|with) yaw %number% and pitch %number%", a -> Expr.fn(c -> fromYawPitch(1, n(a[0], c), n(a[1], c))));
+        Syntax.expr("[a[n]] [new] vector (from|with) pitch %number% and yaw %number%", a -> Expr.fn(c -> fromYawPitch(1, n(a[1], c), n(a[0], c))));
         // Record 194: spherical vector = radius * direction(yaw, pitch).
-        Syntax.expr("[a] [new] spherical vector [(from|with)] [radius] %number%, [yaw] %number%(,[ and]| and) [pitch] %number%",
+        Syntax.expr("[a[n]] [new] spherical vector [(from|with)] [radius] %number%, [yaw] %number%(,[ and]| and) [pitch] %number%",
                 a -> Expr.fn(c -> fromYawPitch(n(a[0], c), n(a[1], c), n(a[2], c))));
 
         // Record 227: JVM memory in megabytes.
@@ -38,8 +38,8 @@ public final class PumpkinBatch9Expressions {
         // Record 247: random integers/numbers in an inclusive/continuous range.
         Syntax.expr("%integer% random integers (from|between) %number% (to|and) %number%", a -> c -> randomInts((int) n(a[0], c), n(a[1], c), n(a[2], c)));
         Syntax.expr("%integer% random numbers (from|between) %number% (to|and) %number%", a -> c -> randomNums((int) n(a[0], c), n(a[1], c), n(a[2], c)));
-        Syntax.expr("[a] random integer (from|between) %number% (to|and) %number%", a -> c -> randomInts(1, n(a[0], c), n(a[1], c)));
-        Syntax.expr("[a] random number (from|between) %number% (to|and) %number%", a -> c -> randomNums(1, n(a[0], c), n(a[1], c)));
+        Syntax.expr("[a[n]] random integer (from|between) %number% (to|and) %number%", a -> c -> randomInts(1, n(a[0], c), n(a[1], c)));
+        Syntax.expr("[a[n]] random number (from|between) %number% (to|and) %number%", a -> c -> randomNums(1, n(a[0], c), n(a[1], c)));
 
         // Record 260: radians <-> degrees.
         Syntax.expr("%numbers% in deg[ree][s]", a -> c -> mapNums(a[0].all(c), Math::toDegrees));
@@ -48,8 +48,8 @@ public final class PumpkinBatch9Expressions {
         // Record 322: random characters between two characters.
         Syntax.expr("%integer% random alphanumeric characters (from|between) %string% (to|and) %string%", a -> c -> randomChars((int) n(a[0], c), s(a[1], c), s(a[2], c), true));
         Syntax.expr("%integer% random characters (from|between) %string% (to|and) %string%", a -> c -> randomChars((int) n(a[0], c), s(a[1], c), s(a[2], c), false));
-        Syntax.expr("[a] random alphanumeric character (from|between) %string% (to|and) %string%", a -> c -> randomChars(1, s(a[0], c), s(a[1], c), true));
-        Syntax.expr("[a] random character (from|between) %string% (to|and) %string%", a -> c -> randomChars(1, s(a[0], c), s(a[1], c), false));
+        Syntax.expr("[a[n]] random alphanumeric character (from|between) %string% (to|and) %string%", a -> c -> randomChars(1, s(a[0], c), s(a[1], c), true));
+        Syntax.expr("[a[n]] random character (from|between) %string% (to|and) %string%", a -> c -> randomChars(1, s(a[0], c), s(a[1], c), false));
 
         // Record 278: case conversions (lenient forms keep inner capitals; strict lowercases the rest).
         Syntax.expr("%strings% in camel[ ]case", a -> c -> mapStr(a[0].all(c), x -> camel(x, false, false)));

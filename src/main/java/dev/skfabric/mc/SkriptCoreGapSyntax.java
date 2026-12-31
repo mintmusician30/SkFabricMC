@@ -108,8 +108,8 @@ public final class SkriptCoreGapSyntax {
         cd("%livingentities% (isn't|is not|aren't|are not) (invisible|:visible)", (o, src) -> o instanceof LivingEntity l && (src.contains("visible") && !src.contains("invisible") ? !l.isInvisible() : l.isInvisible()));
         cd("%entities% (is|are) ticking", (o, src) -> o instanceof Entity e && e.level() instanceof ServerLevel lv && lv.isPositionEntityTicking(e.blockPosition()));
         cd("%entities% (isn't|is not|aren't|are not) ticking", (o, src) -> o instanceof Entity e && e.level() instanceof ServerLevel lv && lv.isPositionEntityTicking(e.blockPosition()));
-        cd("%players% (is|are) (blocking|defending) [with [a] shield]", (o, src) -> o instanceof LivingEntity l && l.isBlocking());
-        cd("%players% (isn't|is not|aren't|are not) (blocking|defending) [with [a] shield]", (o, src) -> o instanceof LivingEntity l && l.isBlocking());
+        cd("%players% (is|are) (blocking|defending) [with [a[n]] shield]", (o, src) -> o instanceof LivingEntity l && l.isBlocking());
+        cd("%players% (isn't|is not|aren't|are not) (blocking|defending) [with [a[n]] shield]", (o, src) -> o instanceof LivingEntity l && l.isBlocking());
         cd("%livingentities% (is|are) scared", (o, src) -> o instanceof net.minecraft.world.entity.animal.panda.Panda p && p.isScared());
         cd("%livingentities% (isn't|is not|aren't|are not) scared", (o, src) -> o instanceof net.minecraft.world.entity.animal.panda.Panda p && p.isScared());
         cd("%livingentities% can pick([ ]up items| items up)", (o, src) -> o instanceof Mob m ? m.canPickUpLoot() : o instanceof net.minecraft.world.entity.player.Player);
@@ -128,8 +128,8 @@ public final class SkriptCoreGapSyntax {
         cd("%livingentities% (can't|cannot|can not) despawn (on chunk unload|when far away)", (o, src) -> o instanceof Mob m && !m.isPersistenceRequired());
         cd("%itemtypes% (is|are) [:un]breakable", (o, src) -> stackOf(o) != null && (src.contains("unbreakable") ? stackOf(o).has(DataComponents.UNBREAKABLE) : !stackOf(o).has(DataComponents.UNBREAKABLE)));
         cd("%itemtypes% (isn't|is not|aren't|are not) [:un]breakable", (o, src) -> stackOf(o) != null && (src.contains("unbreakable") ? stackOf(o).has(DataComponents.UNBREAKABLE) : !stackOf(o).has(DataComponents.UNBREAKABLE)));
-        cd("%itemtypes% (is|are) ([a] block|blocks)", (o, src) -> stackOf(o) != null && stackOf(o).getItem() instanceof net.minecraft.world.item.BlockItem);
-        cd("%itemtypes% (isn't|is not|aren't|are not) ([a] block|blocks)", (o, src) -> stackOf(o) != null && stackOf(o).getItem() instanceof net.minecraft.world.item.BlockItem);
+        cd("%itemtypes% (is|are) ([a[n]] block|blocks)", (o, src) -> stackOf(o) != null && stackOf(o).getItem() instanceof net.minecraft.world.item.BlockItem);
+        cd("%itemtypes% (isn't|is not|aren't|are not) ([a[n]] block|blocks)", (o, src) -> stackOf(o) != null && stackOf(o).getItem() instanceof net.minecraft.world.item.BlockItem);
         cd("%offlineplayers% (is|are) (online|:offline|:connected)", (o, src) -> online(o, src));
         cd("%offlineplayers% (isn't|is not|aren't|are not) (online|:offline|:connected)", (o, src) -> online(o, src));
         cd("%offlineplayers% (is|are) (online|:offline)", (o, src) -> online(o, src));
@@ -163,12 +163,12 @@ public final class SkriptCoreGapSyntax {
         // ---- numbers, coordinates, random
         for (String p : new String[]{"[the] (0¦x|1¦y|2¦z)(-| )(coord[inate]|pos[ition]|loc[ation])[s] of %locations%", "%locations%'[s] (0¦x|1¦y|2¦z)(-| )(coord[inate]|pos[ition]|loc[ation])[s]"}) exprDetailed(p, (a, src) -> c -> { String s = src.toLowerCase(Locale.ROOT); int axis = s.matches(".*\\by[- ](coord|pos|loc).*") ? 1 : s.matches(".*\\bz[- ](coord|pos|loc).*") ? 2 : 0;
             List<Object> out = new ArrayList<>(); for (Object o : a[0].all(c)) { Mc.Loc l = Mc.locOf(o); if (l != null) out.add(axis == 0 ? l.x() : axis == 1 ? l.y() : l.z()); } return out; });
-        exprDetailed("%locations% with [a] (:yaw|:pitch) [of] %number%", (a, src) -> c -> { boolean pitch = src.toLowerCase(Locale.ROOT).contains("pitch"); float v = (float) Types.toNum(a[1].one(c)); List<Object> out = new ArrayList<>();
+        exprDetailed("%locations% with [a[n]] (:yaw|:pitch) [of] %number%", (a, src) -> c -> { boolean pitch = src.toLowerCase(Locale.ROOT).contains("pitch"); float v = (float) Types.toNum(a[1].one(c)); List<Object> out = new ArrayList<>();
             for (Object o : a[0].all(c)) { Mc.Loc l = Mc.locOf(o); if (l != null) out.add(pitch ? new Mc.Loc(l.level(), l.x(), l.y(), l.z(), l.yaw(), v) : new Mc.Loc(l.level(), l.x(), l.y(), l.z(), v, l.pitch())); } return out; });
-        exprDetailed("[a|%-integer%] random (:integer|number)[s] (from|between) %number% (to|and) %number%", (a, src) -> c -> { boolean integer = src.toLowerCase(Locale.ROOT).contains("integer"); double lo = Types.toNum(a[1].one(c)), hi = Types.toNum(a[2].one(c)); if (lo > hi) { double t = lo; lo = hi; hi = t; }
+        exprDetailed("[a[n]|%-integer%] random (:integer|number)[s] (from|between) %number% (to|and) %number%", (a, src) -> c -> { boolean integer = src.toLowerCase(Locale.ROOT).contains("integer"); double lo = Types.toNum(a[1].one(c)), hi = Types.toNum(a[2].one(c)); if (lo > hi) { double t = lo; lo = hi; hi = t; }
             int n = a[0] == null ? 1 : (int) Math.max(0, Types.toNum(a[0].one(c))); List<Object> out = new ArrayList<>(); java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
             for (int i = 0; i < n; i++) out.add(integer ? (Object) (double) (Math.round(lo) + r.nextLong((long) Math.floor(hi) - Math.round(lo) + 1)) : (Object) (lo + r.nextDouble() * (hi - lo))); return out; });
-        exprDetailed("[a|%-integer%] random [:alphanumeric] character[s] (from|between) %string% (to|and) %string%", (a, src) -> c -> { boolean alnum = src.toLowerCase(Locale.ROOT).contains("alphanumeric"); String from = str(a[1], c), to = str(a[2], c); if (from.isEmpty() || to.isEmpty()) return List.of();
+        exprDetailed("[a[n]|%-integer%] random [:alphanumeric] character[s] (from|between) %string% (to|and) %string%", (a, src) -> c -> { boolean alnum = src.toLowerCase(Locale.ROOT).contains("alphanumeric"); String from = str(a[1], c), to = str(a[2], c); if (from.isEmpty() || to.isEmpty()) return List.of();
             char lo = from.charAt(0), hi = to.charAt(0); if (lo > hi) { char t = lo; lo = hi; hi = t; } int n = a[0] == null ? 1 : (int) Math.max(0, Types.toNum(a[0].one(c))); List<Object> out = new ArrayList<>(); java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
             for (int i = 0; i < n; i++) { char ch; int tries = 0; do { ch = (char) (lo + r.nextInt(hi - lo + 1)); } while (alnum && !Character.isLetterOrDigit(ch) && ++tries < 1000); out.add(String.valueOf(ch)); } return out; });
         exprDetailed("%itemtypes/itemstacks/slots%'[s] (damage[s] [value[s]]|1:durabilit(y|ies))", (a, src) -> c -> { boolean dur = src.toLowerCase(Locale.ROOT).contains("durabilit"); List<Object> out = new ArrayList<>();

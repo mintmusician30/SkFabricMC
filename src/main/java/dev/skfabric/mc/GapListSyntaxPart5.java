@@ -131,10 +131,10 @@ public final class GapListSyntaxPart5 {
     public static void register() {
         // ---- create / copy / resize
         for (boolean temp : new boolean[]{false, true}) for (boolean full : new boolean[]{false, true}) {
-            String pat = "create [a] [new] " + (temp ? "temporary " : "") + (full ? "full " : "") + "bound with id %string% (within|between) %block/location% and %block/location%";
+            String pat = "create [a[n]] [new] " + (temp ? "temporary " : "") + (full ? "full " : "") + "bound with id %string% (within|between) %block/location% and %block/location%";
             effect(pat, (c, a) -> create(Types.str(a[0].one(c)), a[1].one(c), a[2].one(c), temp, full));
         }
-        effect("create [a] copy of [bound] %bound% (with|using) [the] id %string%", (c, a) -> {
+        effect("create [a[n]] copy of [bound] %bound% (with|using) [the] id %string%", (c, a) -> {
             ensure(); String id = Types.str(a[1].one(c));
             for (Bound s : bounds(a[0], c)) {
                 Bound b = new Bound(); b.id = id; b.level = s.level; b.x1 = s.x1; b.y1 = s.y1; b.z1 = s.z1; b.x2 = s.x2; b.y2 = s.y2; b.z2 = s.z2; b.temp = s.temp; b.full = s.full;
@@ -230,7 +230,7 @@ public final class GapListSyntaxPart5 {
         cond("%bound% (intersects with|overlaps) %location% and %location%", (c, a) -> { AABB q = between(a[1].one(c), a[2].one(c)); for (Bound x : bounds(a[0], c)) if (overlaps(x, q)) return true; return false; });
         cond("%bound% doesn't (intersect with|overlap) %location% and %location%", (c, a) -> { AABB q = between(a[1].one(c), a[2].one(c)); for (Bound x : bounds(a[0], c)) if (overlaps(x, q)) return false; return true; });
         cond("%bound% doesn't (intersect with|overlap) %block/location% and %block/location%", (c, a) -> { AABB q = between(a[1].one(c), a[2].one(c)); for (Bound x : bounds(a[0], c)) if (overlaps(x, q)) return false; return true; });
-        cond("%bounds% (is|are) [a] temporary bound[s]", (c, a) -> { var l = bounds(a[0], c); return !l.isEmpty() && l.stream().allMatch(b -> b.temp); });
-        cond("%bounds% (isn't|is not|aren't|are not) [a] temporary bound[s]", (c, a) -> { var l = bounds(a[0], c); return !l.isEmpty() && l.stream().noneMatch(b -> b.temp); });
+        cond("%bounds% (is|are) [a[n]] temporary bound[s]", (c, a) -> { var l = bounds(a[0], c); return !l.isEmpty() && l.stream().allMatch(b -> b.temp); });
+        cond("%bounds% (isn't|is not|aren't|are not) [a[n]] temporary bound[s]", (c, a) -> { var l = bounds(a[0], c); return !l.isEmpty() && l.stream().noneMatch(b -> b.temp); });
     }
 }

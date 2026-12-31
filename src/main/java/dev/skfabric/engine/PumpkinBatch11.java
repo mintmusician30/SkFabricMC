@@ -180,7 +180,7 @@ public final class PumpkinBatch11 {
 
     public static void register() {
         // ---- record 536/549: runnables ----
-        Syntax.expr("[a] new runnable", a -> Expr.fn(c -> new RunnableBox()));
+        Syntax.expr("[a[n]] new runnable", a -> Expr.fn(c -> new RunnableBox()));
         Syntax.effect("run runnable %object%", (c, a) -> {
             Object o = a[0].one(c);
             if (o instanceof Runnable r) r.run(); else throw new SkriptException("Expected a runnable but got " + Types.str(o));

@@ -30,7 +30,7 @@ public final class PumpkinServerSyntax {
 
         // Source catalog: effect-012-00. The optional destination is constrained to
         // <scripts>/logs so a script cannot write arbitrary paths on the host.
-        effectDetailed("log %strings% [(to|in) [file[s]] %-strings%] [with [the|a] severity [of] (1:warning|2:severe)]",
+        effectDetailed("log %strings% [(to|in) [file[s]] %-strings%] [with [the|a[n]] severity [of] (1:warning|2:severe)]",
                 PumpkinServerSyntax::log);
 
         // Source catalog: effect-008-00. Use the server's own whitelist API and

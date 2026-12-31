@@ -53,7 +53,7 @@ public final class SkriptItemInputParity {
         expr("[the] breeding father", a -> Expr.fn(c -> c.get("partner")));
 
         // ---- items
-        expr("%itemtype% with [a|the] lore %objects%", a -> Expr.fn(c -> { ItemStack s = copy(a[0].one(c)); if (s == null) return null;
+        expr("%itemtype% with [a[n]|the] lore %objects%", a -> Expr.fn(c -> { ItemStack s = copy(a[0].one(c)); if (s == null) return null;
             List<Component> lines = new ArrayList<>(); for (Object o : a[1].all(c)) lines.add(SkriptTextComponentParity.toComponent(o)); s.set(DataComponents.LORE, new ItemLore(lines)); return s; }));
         expr("%itemtypes% with[:out] [enchant[ment]] glint", a -> c -> { List<Object> out = new ArrayList<>(); for (Object o : a[0].all(c)) { ItemStack s = copy(o); if (s != null) { s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true); out.add(s); } } return out; });
         expr("%itemtypes% without [enchant[ment]] glint", a -> c -> { List<Object> out = new ArrayList<>(); for (Object o : a[0].all(c)) { ItemStack s = copy(o); if (s != null) { s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false); out.add(s); } } return out; });

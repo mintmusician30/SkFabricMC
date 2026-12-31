@@ -67,14 +67,14 @@ public final class PumpkinBatch15Minecraft {
         event("trade", "player trad(e|ing)", a -> null);                                                                 // 483-01
         event("entity jump", "entity jump[ing]", a -> null);                                                             // 484-01
         event("item use stop", "[player] (stop|end) (using item|item use)", a -> null);                                  // 486-01
-        event("arrow pickup", "[player] (pick[ing| ]up [an] arrow|arrow pick[ing| ]up)", a -> null);                     // 490-01
+        event("arrow pickup", "[player] (pick[ing| ]up [a[n]] arrow|arrow pick[ing| ]up)", a -> null);                     // 490-01
         event("bell ring", "bell ring[ing]", a -> null);                                                                 // 493-01
         event("book edit", "book (edit|change|write)", a -> null);                                                       // 385-01
         event("creeper power", "creeper power", a -> null);                                                              // 420-01
         event("pig zap", "pig[ ]zap", a -> null);                                                                        // 431-01
-        event("firework explode", "[a] firework explo(d(e|ing)|sion) [colo[u]red %-colors%]", a -> {                    // 404-01
+        event("firework explode", "[a[n]] firework explo(d(e|ing)|sion) [colo[u]red %-colors%]", a -> {                    // 404-01
             return a[0] == null ? null : c -> fireworkHasColors(c, a[0]); });
-        event("egg throw", "throw[ing] [of] [an] egg", a -> null);                                                       // 436-01
+        event("egg throw", "throw[ing] [of] [a[n]] egg", a -> null);                                                       // 436-01
         event("egg throw", "[player] egg throw", a -> null);                                                             // 436-02
         // ---------------- aliases onto existing channels ----------------
         event("projectile hit", "projectile collide", a -> null);                                                        // 449-01
@@ -83,7 +83,7 @@ public final class PumpkinBatch15Minecraft {
         // ---------------- polled / entity-load events ----------------
         event("chunk generate", "chunk (generat|populat)(e|ing)", a -> null);                                            // 418-01
         event("vehicle create", "vehicle create", a -> null);                                                            // 452-01
-        event("vehicle create", "creat(e|ing|ion of) [a] vehicle", a -> null);                                           // 452-02
+        event("vehicle create", "creat(e|ing|ion of) [a[n]] vehicle", a -> null);                                           // 452-02
         event("spectate start", "[player] start spectating [of %-*entitydatas%]", a -> target(a[0]));                   // 375-03
         event("spectate stop", "[player] stop spectating [(of|from) %-*entitydatas%]", a -> target(a[0]));               // 375-01
         event("spectate swap", "[player] (swap|switch) spectating [(of|from) %-*entitydatas%]", a -> target(a[0]));      // 375-02
@@ -113,8 +113,8 @@ public final class PumpkinBatch15Minecraft {
         cond("%entities% (wasn't|weren't|was not|were not) spawned (from|by) (a|an) [mob] spawner", (c, a) -> fromSpawner(a[0], c, false));
 
         // ---------------- 122: preferred tool ----------------
-        cond("%itemtypes% (is|are) [the|a] preferred tool[s] (for|of) %objects%", (c, a) -> preferred(a[0], a[1], c, true));
-        cond("%itemtypes% (is|are)(n't| not) [the|a] preferred tool[s] (for|of) %objects%", (c, a) -> preferred(a[0], a[1], c, false));
+        cond("%itemtypes% (is|are) [the|a[n]] preferred tool[s] (for|of) %objects%", (c, a) -> preferred(a[0], a[1], c, true));
+        cond("%itemtypes% (is|are)(n't| not) [the|a[n]] preferred tool[s] (for|of) %objects%", (c, a) -> preferred(a[0], a[1], c, false));
 
         // ---------------- effects (reflective: member names assumed from Mojang mappings) ----------------
         effectDetailed("make %livingentities% start shivering", (c, a, s) -> shiver(living(a[0], c), true));        // 046

@@ -44,7 +44,7 @@ public final class SkriptEquippableParity {
     }
 
     public static void register() {
-        expr("a (blank|empty) equippable component", a -> Expr.fn(c -> new Box(Equippable.builder(EquipmentSlot.HEAD).build())));
+        expr("(a|an) (blank|empty) equippable component", a -> Expr.fn(c -> new Box(Equippable.builder(EquipmentSlot.HEAD).build())));
         add("equippable component|equippable", o -> o instanceof ItemStack s && s.get(DataComponents.EQUIPPABLE) != null ? new Box(s.get(DataComponents.EQUIPPABLE)) : null,
                 (o, v) -> { if (o instanceof ItemStack s) { if (v instanceof Box b) s.set(DataComponents.EQUIPPABLE, b.value); else if (v == null) s.remove(DataComponents.EQUIPPABLE); } });
 

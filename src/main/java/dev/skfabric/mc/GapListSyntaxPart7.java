@@ -56,7 +56,7 @@ public final class GapListSyntaxPart7 {
     public static void register() {
         // ---- scoreboards
         expr("[the] (vanilla|main|server|default) scoreboard", a -> Expr.fn(c -> Mc.server.getScoreboard()));
-        expr("[a] (new|custom) scoreboard", a -> Expr.fn(c -> new Scoreboard()));
+        expr("[a[n]] (new|custom) scoreboard", a -> Expr.fn(c -> new Scoreboard()));
         expr("[the] scoreboard of %players%", a -> c -> { List<Object> o = new ArrayList<>(); for (Object p : a[0].all(c)) o.add(Mc.server.getScoreboard()); return o; });
         expr("%players%'[s] scoreboard", a -> c -> { List<Object> o = new ArrayList<>(); for (Object p : a[0].all(c)) o.add(Mc.server.getScoreboard()); return o; });
 

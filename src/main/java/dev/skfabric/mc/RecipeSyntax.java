@@ -117,11 +117,11 @@ public final class RecipeSyntax {
 
     /** `register ... recipe:` block forms (entries: id, result, ingredient(s), group, experience, cooking time ...). */
     private static void sections() {
-        EntrySections.register("register [a] [new] shapeless recipe", (c, a, e) -> {
+        EntrySections.register("register [a[n]] [new] shapeless recipe", (c, a, e) -> {
             List<Ingredient> l = new ArrayList<>(); for (Object o : e.all("ingredients", c)) l.add(ingredient(o));
             if (l.isEmpty() || l.size() > 9) throw new SkriptException("A shapeless recipe needs 1 to 9 'ingredients'");
             add(new RecipeHolder<>(key(id(e, c)), new ShapelessRecipe(new Recipe.CommonInfo(true), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, e.str("group", c, "")), result(e, c), l))); });
-        EntrySections.register("register [a] [new] shaped recipe", (c, a, e) -> {
+        EntrySections.register("register [a[n]] [new] shaped recipe", (c, a, e) -> {
             List<Object> ing = e.all("ingredients", c);
             if (ing.isEmpty() || ing.size() > 9) throw new SkriptException("A shaped recipe needs 1 to 9 'ingredients' (row by row; use air for an empty slot)");
             int width = ing.size() <= 4 ? Math.min(2, ing.size()) : 3, rows = (ing.size() + width - 1) / width;
@@ -133,13 +133,13 @@ public final class RecipeSyntax {
             add(new RecipeHolder<>(key(id(e, c)), new ShapedRecipe(new Recipe.CommonInfo(true), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, e.str("group", c, "")), ShapedRecipePattern.of(map, shape), result(e, c)))); });
         String[][] cooks = {{"furnace", "furnace"}, {"(blast furnace|blasting)", "blast"}, {"smok(er|ing)", "smoke"}, {"campfire", "camp"}};
         for (String[] k : cooks)
-            EntrySections.register("register [a] [new] " + k[0] + " recipe", (c, a, e) -> {
+            EntrySections.register("register [a[n]] [new] " + k[0] + " recipe", (c, a, e) -> {
                 var info = new Recipe.CommonInfo(true); var book = new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, e.str("group", c, ""));
                 Ingredient in = one(e, c, "ingredient"); ItemStackTemplate res = result(e, c); float xp = (float) e.num("experience", c, 0);
                 Object t = e.one("cooking time", c); int time = t instanceof Types.Timespan ts ? (int) ts.ticks() : t == null ? 200 : (int) Types.toNum(t);
                 Recipe<?> r = switch (k[1]) { case "blast" -> new BlastingRecipe(info, book, in, res, xp, time); case "smoke" -> new SmokingRecipe(info, book, in, res, xp, time); case "camp" -> new CampfireCookingRecipe(info, book, in, res, xp, time); default -> new SmeltingRecipe(info, book, in, res, xp, time); };
                 add(new RecipeHolder<>(key(id(e, c)), r)); });
-        EntrySections.registerDetailed("register [a] [new] (furnace|1:smoking|2:blasting|3:campfire) recipe", (c, a, e, src) -> {
+        EntrySections.registerDetailed("register [a[n]] [new] (furnace|1:smoking|2:blasting|3:campfire) recipe", (c, a, e, src) -> {
             String low = src.toLowerCase(Locale.ROOT);
             String kind = low.contains("smok") ? "smoke" : low.contains("blast") ? "blast" : low.contains("camp") ? "camp" : "furnace";
             var info = new Recipe.CommonInfo(true); var book = new AbstractCookingRecipe.CookingBookInfo(CookingBookCategory.MISC, e.str("group", c, ""));
@@ -148,7 +148,7 @@ public final class RecipeSyntax {
             Recipe<?> r = switch (kind) { case "blast" -> new BlastingRecipe(info, book, in, res, xp, time); case "smoke" -> new SmokingRecipe(info, book, in, res, xp, time); case "camp" -> new CampfireCookingRecipe(info, book, in, res, xp, time); default -> new SmeltingRecipe(info, book, in, res, xp, time); };
             add(new RecipeHolder<>(key(id(e, c)), r));
         });
-        EntrySections.register("register [a] [new] (brewing recipe|potion mix)", (c, a, e) -> {
+        EntrySections.register("register [a[n]] [new] (brewing recipe|potion mix)", (c, a, e) -> {
             String mixId = id(e, c);
             ItemStackTemplate out = result(e, c);
             Object inputObj = e.one("input", c), ingredientObj = e.one("ingredient", c);
@@ -158,12 +158,12 @@ public final class RecipeSyntax {
             PotionIngredient reagent = potionIngredient(ingredientObj, "ingredient");
             add(new RecipeHolder<>(key(mixId), new BrewingRecipe(input, reagent, out)));
         });
-        EntrySections.register("register [a] [new] smithing transform recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)),
+        EntrySections.register("register [a[n]] [new] smithing transform recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)),
                 new SmithingTransformRecipe(new Recipe.CommonInfo(true), e.expr("template") == null ? Optional.empty() : Optional.of(one(e, c, "template")), one(e, c, "base"), e.expr("addition") == null ? Optional.empty() : Optional.of(one(e, c, "addition")), result(e, c)))));
-        EntrySections.register("register [a] [new] transmute recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)),
+        EntrySections.register("register [a[n]] [new] transmute recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)),
                 new TransmuteRecipe(new Recipe.CommonInfo(true), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, e.str("group", c, "")), one(e, c, "input"), one(e, c, "material"),
                         net.minecraft.advancements.predicates.MinMaxBounds.Ints.ANY, TransmuteResult.fromTemplate(result(e, c)), e.bool("add material count to result", c, false)))));
-        EntrySections.register("register [a] [new] stone[ ]cutt(ing|er) recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)), new StonecutterRecipe(new Recipe.CommonInfo(true), one(e, c, "ingredient"), result(e, c)))));
+        EntrySections.register("register [a[n]] [new] stone[ ]cutt(ing|er) recipe", (c, a, e) -> add(new RecipeHolder<>(key(id(e, c)), new StonecutterRecipe(new Recipe.CommonInfo(true), one(e, c, "ingredient"), result(e, c)))));
     }
 
     public static void register() {

@@ -94,7 +94,7 @@ public final class SkriptGameplayParity {
 
     public static void register() {
         // ---- boss bars
-        expr("[a] [new] boss[ ]bar with title %string%[ with (color|colour) %-string%][ with style %-string%][ with progress %-number%]", a -> Expr.fn(c -> {
+        expr("[a[n]] [new] boss[ ]bar with title %string%[ with (color|colour) %-string%][ with style %-string%][ with progress %-number%]", a -> Expr.fn(c -> {
             BossEvent.BossBarColor col = a[1] == null ? BossEvent.BossBarColor.WHITE : parseEnum(BossEvent.BossBarColor.class, a[1].one(c));
             BossEvent.BossBarOverlay st = a[2] == null ? BossEvent.BossBarOverlay.PROGRESS : parseEnum(BossEvent.BossBarOverlay.class, a[2].one(c));
             ServerBossEvent bar = new ServerBossEvent(java.util.UUID.randomUUID(), Mc.text(Types.str(a[0].one(c))), col == null ? BossEvent.BossBarColor.WHITE : col, st == null ? BossEvent.BossBarOverlay.PROGRESS : st);
@@ -116,8 +116,8 @@ public final class SkriptGameplayParity {
 
         // ---- scoreboard teams
         add("scoreboard", o -> o instanceof ServerPlayer p && p.level().getServer() != null ? p.level().getServer().getScoreboard() : null, null);
-        expr("create [a] new team [for %-scoreboard%]", a -> Expr.fn(c -> Mc.server == null ? null : Mc.server.getScoreboard().addPlayerTeam("team_" + Long.toString(System.nanoTime(), 36))));
-        expr("[a] new team named %string%", a -> Expr.fn(c -> { if (Mc.server == null) return null; Scoreboard sb = Mc.server.getScoreboard(); String n = Types.str(a[0].one(c)); PlayerTeam t = sb.getPlayerTeam(n); return t != null ? t : sb.addPlayerTeam(n); }));
+        expr("create [a[n]] new team [for %-scoreboard%]", a -> Expr.fn(c -> Mc.server == null ? null : Mc.server.getScoreboard().addPlayerTeam("team_" + Long.toString(System.nanoTime(), 36))));
+        expr("[a[n]] new team named %string%", a -> Expr.fn(c -> { if (Mc.server == null) return null; Scoreboard sb = Mc.server.getScoreboard(); String n = Types.str(a[0].one(c)); PlayerTeam t = sb.getPlayerTeam(n); return t != null ? t : sb.addPlayerTeam(n); }));
         add("team display name|team name", o -> o instanceof PlayerTeam t ? t.getDisplayName().getString() : null, (o, v) -> { if (o instanceof PlayerTeam t && v != null) t.setDisplayName(Mc.text(Types.str(v))); });
         add("team color|team colour", o -> o instanceof PlayerTeam t ? t.getColor().map(x -> x.name().toLowerCase(Locale.ROOT)).orElse("reset") : null, (o, v) -> { if (o instanceof PlayerTeam t) { TeamColor f = parseEnum(TeamColor.class, v); if (f != null) t.setColor(java.util.Optional.of(f)); } });
         add("team prefix", o -> o instanceof PlayerTeam t ? t.getPlayerPrefix().getString() : null, (o, v) -> { if (o instanceof PlayerTeam t && v != null) t.setPlayerPrefix(Mc.text(Types.str(v))); });
@@ -145,8 +145,8 @@ public final class SkriptGameplayParity {
             effect("(apply|add) " + word + " shadow to %entities%'[s] text", (c, a) -> displayFlag(a[0], c, 1, true));
             effect("(remove|clear) " + word + " shadow from [text of] %entities%", (c, a) -> displayFlag(a[0], c, 1, false));
             effect("(remove|clear) " + word + " shadow from %entities%'[s] text", (c, a) -> displayFlag(a[0], c, 1, false));
-            cond("[text of] %entities% (has|have) [a] " + word + " shadow", (c, a) -> displayHas(a[0], c, 1));
-            cond("%entities%'[s] text (has|have) [a] " + word + " shadow", (c, a) -> displayHas(a[0], c, 1));
+            cond("[text of] %entities% (has|have) [a[n]] " + word + " shadow", (c, a) -> displayHas(a[0], c, 1));
+            cond("%entities%'[s] text (has|have) [a[n]] " + word + " shadow", (c, a) -> displayHas(a[0], c, 1));
         }
         effect("make %entities% visible through (blocks|walls)", (c, a) -> displayFlag(a[0], c, 2, true));
         effect("force %entities% to be visible through (blocks|walls)", (c, a) -> displayFlag(a[0], c, 2, true));
@@ -167,7 +167,7 @@ public final class SkriptGameplayParity {
         condEntities("valid", e -> !e.isRemoved());
         condBlocks("resonating", b -> b.level().getBlockEntity(b.pos()) instanceof BellBlockEntity be && Boolean.TRUE.equals(field(be, "resonating")));
         condBlocks("ringing", b -> b.level().getBlockEntity(b.pos()) instanceof BellBlockEntity be && Boolean.TRUE.equals(field(be, "shaking")));
-        cond("%itemtypes% (is|are) [the|a] preferred tool[s] (for|of) %blocks%", (c, a) -> {
+        cond("%itemtypes% (is|are) [the|a[n]] preferred tool[s] (for|of) %blocks%", (c, a) -> {
             List<Object> items = a[0].all(c), blocks = a[1].all(c); if (items.isEmpty() || blocks.isEmpty()) return false;
             for (Object i : items) { ItemStack s = Mc.stackOf(i); if (s == null) return false;
                 for (Object b : blocks) if (!(b instanceof Blk bl && s.isCorrectToolForDrops(bl.level().getBlockState(bl.pos())))) return false; }

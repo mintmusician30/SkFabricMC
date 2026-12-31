@@ -48,7 +48,7 @@ public final class PumpkinContextExpressionsTest {
         Object normalized = evalPattern("normalize vecA", "normali(z|s)e[d] %vector%", c, scalar(new Types.Vector(0, 3, 4)));
         ok("vector normalization", normalized instanceof Types.Vector v && Math.abs(v.x()) < 1e-9 && Math.abs(v.y() - .6) < 1e-9 && Math.abs(v.z() - .8) < 1e-9);
 
-        Object random = evalPattern("random vector", "[a] random vector", c);
+        Object random = evalPattern("random vector", "[a[n]] random vector", c);
         ok("random vector is normalized", random instanceof Types.Vector v && Math.abs(v.length() - 1) < 1e-9);
         Object between = evalPattern("midpoint between vecA and vecB", "[the] mid[-]point (of|between) %location/vector% and %location/vector%", c, scalar(new Types.Vector(0, 0, 0)), scalar(new Types.Vector(2, 4, 6)));
         ok("vector midpoint", between.equals(new Types.Vector(1, 2, 3)));

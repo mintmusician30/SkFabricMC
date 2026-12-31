@@ -75,23 +75,23 @@ public final class SkriptNativeSyntax {
 
     public static void register() {
         // ---- random numbers
-        Syntax.expr("[a] random (number|decimal) (between|from) %number% (and|to) %number%", a -> Expr.fn(c -> {
+        Syntax.expr("[a[n]] random (number|decimal) (between|from) %number% (and|to) %number%", a -> Expr.fn(c -> {
             double x = n(a[0], c), y = n(a[1], c); double lo = Math.min(x, y), hi = Math.max(x, y);
             return lo + new Random().nextDouble() * (hi - lo);
         }));
-        Syntax.expr("[a] random integer (between|from) %number% (and|to) %number%", a -> Expr.fn(c -> {
+        Syntax.expr("[a[n]] random integer (between|from) %number% (and|to) %number%", a -> Expr.fn(c -> {
             long x = (long) Math.floor(n(a[0], c)), y = (long) Math.floor(n(a[1], c)); long lo = Math.min(x, y), hi = Math.max(x, y);
             return (double) (lo + (long) (new Random().nextDouble() * (hi - lo + 1)));
         }));
 
         // spelled out: patterns that start with an optional word are not tried before the "and" list splitting
-        Syntax.expr("a random number between %number% and %number%", a -> Expr.fn(c -> {
+        Syntax.expr("(a|an) random number between %number% and %number%", a -> Expr.fn(c -> {
             double x = n(a[0], c), y = n(a[1], c); return Math.min(x, y) + new Random().nextDouble() * Math.abs(y - x);
         }));
-        Syntax.expr("a random decimal between %number% and %number%", a -> Expr.fn(c -> {
+        Syntax.expr("(a|an) random decimal between %number% and %number%", a -> Expr.fn(c -> {
             double x = n(a[0], c), y = n(a[1], c); return Math.min(x, y) + new Random().nextDouble() * Math.abs(y - x);
         }));
-        Syntax.expr("a random integer between %number% and %number%", a -> Expr.fn(c -> {
+        Syntax.expr("(a|an) random integer between %number% and %number%", a -> Expr.fn(c -> {
             long x = (long) Math.floor(n(a[0], c)), y = (long) Math.floor(n(a[1], c)); long lo = Math.min(x, y), hi = Math.max(x, y);
             return (double) (lo + (long) (new Random().nextDouble() * (hi - lo + 1)));
         }));
@@ -203,7 +203,7 @@ public final class SkriptNativeSyntax {
         Syntax.expr("[the] result[s] of (running|executing) function %string% [with arg[ument][s] %-objects%]", a -> c -> {
             List<Object> r = callNamed(s(a[0], c), a[1], c); return r == null ? new ArrayList<>() : r;
         });
-        Syntax.effect("throw [a] [runtime] error [with [message]] %string%", (c, a) -> { throw new SkriptException(s(a[0], c)); });
+        Syntax.effect("throw [a[n]] [runtime] error [with [message]] %string%", (c, a) -> { throw new SkriptException(s(a[0], c)); });
         Syntax.effect("throw %string%", (c, a) -> { throw new SkriptException(s(a[0], c)); });
 
         // ---- conditions

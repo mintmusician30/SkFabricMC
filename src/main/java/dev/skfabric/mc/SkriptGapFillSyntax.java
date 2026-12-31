@@ -726,8 +726,8 @@ public final class SkriptGapFillSyntax {
         }));
 
         // ------------------------------------------------------------------ chest inventories with component names
-        expr("[a [new]] chest inventory with component name %textcomp% [with %-number% row[s]]", a -> Expr.fn(c -> chest(Types.str(a[0].one(c)), a[1] == null ? 3 : (int) Types.toNum(a[1].one(c)))));
-        expr("[a [new]] chest inventory with %number% row[s] with component name %textcomp%", a -> Expr.fn(c -> chest(Types.str(a[1].one(c)), (int) Types.toNum(a[0].one(c)))));
+        expr("[a[n] [new]] chest inventory with component name %textcomp% [with %-number% row[s]]", a -> Expr.fn(c -> chest(Types.str(a[0].one(c)), a[1] == null ? 3 : (int) Types.toNum(a[1].one(c)))));
+        expr("[a[n] [new]] chest inventory with %number% row[s] with component name %textcomp%", a -> Expr.fn(c -> chest(Types.str(a[1].one(c)), (int) Types.toNum(a[0].one(c)))));
 
     }
 

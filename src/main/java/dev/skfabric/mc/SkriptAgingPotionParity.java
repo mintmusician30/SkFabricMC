@@ -58,10 +58,10 @@ public final class SkriptAgingPotionParity {
 
         expr("[a[n]] [ambient] potion effect of %statuseffect%[ [of tier] %-number%][ for %-timespan%]", a -> Expr.fn(c -> makeEffect(a[0].one(c), a[1], a[2], false, false, c)));
         expr("[a[n]] (infinite|permanent) [ambient] potion effect of %statuseffect%[ [of tier] %-number%]", a -> Expr.fn(c -> makeEffect(a[0].one(c), a[1], null, true, false, c)));
-        for (String pp : new String[]{"[an] (infinite|permanent) [:ambient] %potioneffecttype% [[of tier] %-number%] [potion [effect]]", "[an] (infinite|permanent) [:ambient] %potioneffecttype% [[of tier] %-number%] [potion [effect]] "}) {
+        for (String pp : new String[]{"[a[n]] (infinite|permanent) [:ambient] %potioneffecttype% [[of tier] %-number%] [potion [effect]]", "[a[n]] (infinite|permanent) [:ambient] %potioneffecttype% [[of tier] %-number%] [potion [effect]] "}) {
             Syntax.exprDetailed(pp, (a, src) -> Expr.fn(c -> makeEffect(a[0].one(c), a[1], null, true, src.toLowerCase(java.util.Locale.ROOT).contains("ambient"), c)));
         }
-        expr("[a] potion effect [of %-statuseffect%] (from|using|based on) %objects%", a -> Expr.fn(c -> {
+        expr("[a[n]] potion effect [of %-statuseffect%] (from|using|based on) %objects%", a -> Expr.fn(c -> {
             Object src = a[1].one(c); if (!(src instanceof MobEffectInstance i)) return null;
             if (a[0] == null || !(a[0].one(c) instanceof Holder<?> h)) return new MobEffectInstance(i);
             @SuppressWarnings("unchecked") Holder<MobEffect> t = (Holder<MobEffect>) h; return new MobEffectInstance(t, i.getDuration(), i.getAmplifier(), i.isAmbient(), i.isVisible()); }));

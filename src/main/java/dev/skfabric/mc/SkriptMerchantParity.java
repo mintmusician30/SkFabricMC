@@ -64,7 +64,7 @@ public final class SkriptMerchantParity {
             CustomMerchant m = new CustomMerchant(Types.str(a[0].one(c)));
             if (a[1] != null) { MerchantOffers src = offersOf(a[1].one(c)); if (src != null) for (MerchantOffer o : src) m.offers.add(new MerchantOffer(o.getItemCostA(), o.getItemCostB(), o.getResult().copy(), o.getUses(), o.getMaxUses(), o.getXp(), o.getPriceMultiplier(), o.getDemand())); }
             return m; }));
-        expr("[a] [new] merchant recipe with result %itemtype% using %itemtype%[ and %-itemtype%][ with max uses %-number%]", a -> Expr.fn(c -> {
+        expr("[a[n]] [new] merchant recipe with result %itemtype% using %itemtype%[ and %-itemtype%][ with max uses %-number%]", a -> Expr.fn(c -> {
             ItemStack res = Mc.stackOf(a[0].one(c)), a1 = Mc.stackOf(a[1].one(c)); if (res == null || a1 == null) return null;
             ItemStack a2 = a[2] == null ? null : Mc.stackOf(a[2].one(c));
             return new MerchantOffer(cost(a1), a2 == null ? Optional.empty() : Optional.of(cost(a2)), res.copy(), 0, a[3] == null ? 12 : (int) Types.toNum(a[3].one(c)), 1, 0.05f); }));

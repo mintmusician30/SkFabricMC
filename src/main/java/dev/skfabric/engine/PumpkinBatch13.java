@@ -117,7 +117,7 @@ public final class PumpkinBatch13 {
         // ---- record 233: random element of a given type; 264: all elements of a given type ----
         for (String w : new String[]{"text", "string", "number", "integer", "boolean", "object"}) {
             Predicate<Object> test = typeTest(w);
-            Syntax.expr("[a] random " + w + " [out] of %objects%", a -> Expr.fn(c -> {
+            Syntax.expr("[a[n]] random " + w + " [out] of %objects%", a -> Expr.fn(c -> {
                 List<Object> ok = new ArrayList<>(); for (Object o : a[0].all(c)) if (test.test(o)) ok.add(o);
                 return ok.isEmpty() ? null : ok.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(ok.size())); }));
         }

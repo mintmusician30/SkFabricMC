@@ -10,8 +10,8 @@ public final class PumpkinEventAliases {
      * registered here: silently ignoring their filter would be incorrect.
      */
     public static void register() {
-        dev.skfabric.engine.Syntax.event("vehicle damage", "damag(e|ing) [a] vehicle", null); // Pumpkin event record 453
-        dev.skfabric.engine.Syntax.event("vehicle destroy", "destr(oy[ing]|uction of) [a] vehicle", null); // Pumpkin event record 454
+        dev.skfabric.engine.Syntax.event("vehicle damage", "damag(e|ing) [a[n]] vehicle", null); // Pumpkin event record 453
+        dev.skfabric.engine.Syntax.event("vehicle destroy", "destr(oy[ing]|uction of) [a[n]] vehicle", null); // Pumpkin event record 454
         dev.skfabric.engine.Syntax.event("mount", "mount[ing]", null); // Pumpkin event record 457
         dev.skfabric.engine.Syntax.event("dismount", "dismount[ing]", null); // Pumpkin event record 458
         dev.skfabric.engine.Syntax.event("target", "[entity] un[-]target", null); // Pumpkin event record 522

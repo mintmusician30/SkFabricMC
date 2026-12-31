@@ -119,7 +119,7 @@ public final class SkriptVirtualFurnaceParity {
     public static void register() {
         expr("virtual furnace (named|with name) %string%[ with [[furnace ]properties] %-objects%]", a -> Expr.fn(c -> {
             Furnace f = new Furnace(); f.name = Types.str(a[0].one(c)); if (a[1] != null && a[1].one(c) instanceof Props p) f.props = p; ALL.put(f.id, f); return f; }));
-        expr("[a] [new] virtual (furnace|smoker|blast furnace) (named|with name) %string%", a -> Expr.fn(c -> { Furnace f = new Furnace(); f.name = Types.str(a[0].one(c)); ALL.put(f.id, f); return f; }));
+        expr("[a[n]] [new] virtual (furnace|smoker|blast furnace) (named|with name) %string%", a -> Expr.fn(c -> { Furnace f = new Furnace(); f.name = Types.str(a[0].one(c)); ALL.put(f.id, f); return f; }));
         expr("all virtual (machines|furnaces)", a -> c -> new ArrayList<Object>(ALL.values()));
         expr("[virtual] (machine|furnace)[s] (from|with) (id|uuid)[s] %strings%", a -> c -> { List<Object> out = new ArrayList<>();
             for (Object s : a[0].all(c)) try { Furnace f = ALL.get(UUID.fromString(Types.str(s).trim())); if (f != null) out.add(f); } catch (IllegalArgumentException e) { /* not a uuid */ }
@@ -134,8 +134,8 @@ public final class SkriptVirtualFurnaceParity {
             }));
         }
         for (String pat : new String[]{
-                "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
-                "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {
+                "[a[n]] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
+                "[a[n]] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {
             expr(pat, a -> Expr.fn(c -> {
                 ItemStack base = Mc.stackOf(a[0].one(c)); if (base == null || base.isEmpty()) base = new ItemStack(Items.FURNACE);
                 Furnace f = new Furnace(); f.name = Types.str(a[1].one(c));
@@ -155,8 +155,8 @@ public final class SkriptVirtualFurnaceParity {
             }));
         }
         for (String pat : new String[]{
-                "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
-                "[a] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {
+                "[a[n]] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% [[and ]with cook speed multiplier %number%] [[and ]with fuel speed multiplier %number%]",
+                "[a[n]] [(:glowing)] virtual furnace item as %itemtype% with (inventory|gui) name %string% "}) {
             expr(pat, a -> Expr.fn(c -> {
                 ItemStack base = Mc.stackOf(a[0].one(c)); if (base == null || base.isEmpty()) base = new ItemStack(Items.FURNACE);
                 Furnace f = new Furnace(); f.name = Types.str(a[1].one(c));

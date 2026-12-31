@@ -37,7 +37,7 @@ public final class SkriptLootTableParity {
 
     public static void register() {
         expr("[the] loot[ ]table[s] %strings%", a -> c -> { List<Object> out = new ArrayList<>(); for (Object s : a[0].all(c)) { LootTable t = table(s); if (t != null) out.add(t); } return out; });
-        expr("[a] loot context %directions% %locations%", a -> Expr.fn(c -> {
+        expr("[a[n]] loot context %directions% %locations%", a -> Expr.fn(c -> {
             Loc l = Mc.locOf(a[1].one(c)); if (l == null || l.level() == null) return null;
             return new LootParams.Builder(l.level()).withParameter(LootContextParams.ORIGIN, new Vec3(l.x(), l.y(), l.z())).create(LootContextParamSets.CHEST); }));
         expr("[the] loot of %objects%[ (with|using) [[loot] context] %-objects%]", a -> c -> { List<Object> out = new ArrayList<>(); if (Mc.server == null) return out;

@@ -327,11 +327,11 @@ public final class SkriptSkBeeCatalogParity {
 
         // ---- world load/unload and world creators
         for (String p : new String[]{
-                "[a] [new] world creator (with name|named) %string%",
-                "[a] [new] world creator with key %namespacedkey/string%",
-                "[a] [new] world creator (with name|named) %string% to (copy|:clone) %world% [no-save:without saving]",
-                "[a] [new] world creator with key %namespacedkey/string% to (copy|:clone) %world% [no-save:without saving]",
-                "[[a ]new] world creator"}) {
+                "[a[n]] [new] world creator (with name|named) %string%",
+                "[a[n]] [new] world creator with key %namespacedkey/string%",
+                "[a[n]] [new] world creator (with name|named) %string% to (copy|:clone) %world% [no-save:without saving]",
+                "[a[n]] [new] world creator with key %namespacedkey/string% to (copy|:clone) %world% [no-save:without saving]",
+                "[[a[n] ]new] world creator"}) {
             expr(p, a -> Expr.fn(c -> {
                 WC w = new WC();
                 if (p.contains("%string%") && !p.contains("to (copy")) w.name = Types.str(a[0].one(c));
@@ -411,16 +411,16 @@ public final class SkriptSkBeeCatalogParity {
         expr("chunk[ ]data height", a -> Expr.fn(c -> { ServerLevel l = level(c); Loc loc = locOf(first(c, "location", "loc"), c); if (l == null) return 0d; if (loc == null) return (double) l.getHeight(); return (double) l.getHeight(Heightmap.Types.WORLD_SURFACE, (int) Math.floor(loc.x()), (int) Math.floor(loc.z())); }));
 
         // ---- region enter/leave combined
-        Syntax.event("region enter", "(:enter[ing]|leav(e|ing)|exit[ing]) [of] ([a] region|[[the] region] %-regions%)", null);
+        Syntax.event("region enter", "(:enter[ing]|leav(e|ing)|exit[ing]) [of] ([a[n]] region|[[the] region] %-regions%)", null);
         Syntax.event("region enter", "region (:enter[ing]|leav(e|ing)|exit[ing])", null);
 
         // ---- client weather
-        cond("%players% (has|have) [a] (client|custom) weather [set]", (c, a) -> {
+        cond("%players% (has|have) [a[n]] (client|custom) weather [set]", (c, a) -> {
             List<Object> ps = a[0].all(c); if (ps.isEmpty()) return false;
             for (Object p : ps) { boolean has = (p instanceof ServerPlayer sp && CLIENT_WEATHER.containsKey(sp.getUUID())) || c.get("custom-weather") != null; if (!has) return false; }
             return true;
         });
-        cond("%players% (doesn't|does not|do not|don't) have [a] (client|custom) weather [set]", (c, a) -> {
+        cond("%players% (doesn't|does not|do not|don't) have [a[n]] (client|custom) weather [set]", (c, a) -> {
             List<Object> ps = a[0].all(c); if (ps.isEmpty()) return false;
             for (Object p : ps) { boolean has = (p instanceof ServerPlayer sp && CLIENT_WEATHER.containsKey(sp.getUUID())) || c.get("custom-weather") != null; if (has) return false; }
             return true;
@@ -452,7 +452,7 @@ public final class SkriptSkBeeCatalogParity {
         expr("%valued%'[s] %*classinfo% value", a -> Expr.fn(c -> propValue(a[1].one(c) instanceof CI ci ? ci : new CI(Types.str(a[1].one(c))), a[0].one(c))));
         expr("%valueds%'[s] %*classinfo% values", a -> Expr.fn(c -> { List<Object> out = new ArrayList<>(); CI ci = a[1].one(c) instanceof CI x ? x : new CI(Types.str(a[1].one(c))); for (Object v : a[0].all(c)) { Object r = propValue(ci, v); if (r != null) out.add(r); } return out; }));
         expr("%*classinfo% from key[s] %namespacedkeys/strings%", a -> Expr.fn(c -> { List<Object> out = new ArrayList<>(); for (Object k : a[0].all(c)) out.add(new CI(Types.str(k))); return out; }));
-        expr("[a] random %*classinfo% [out] of %objects%", a -> Expr.fn(c -> { List<Object> l = a[1].all(c); return l.isEmpty() ? null : new CI(l.get(ThreadLocalRandom.current().nextInt(l.size())).getClass().getSimpleName()); }));
+        expr("[a[n]] random %*classinfo% [out] of %objects%", a -> Expr.fn(c -> { List<Object> l = a[1].all(c); return l.isEmpty() ? null : new CI(l.get(ThreadLocalRandom.current().nextInt(l.size())).getClass().getSimpleName()); }));
         exprDetailed("[all [[of] the]|the|every] %*classinfo%", (a, source) -> {
             String low = source == null ? "" : source.trim().toLowerCase(Locale.ROOT);
             String tok = low.replaceFirst("^(all of the|all the|all|the|every)\\s+", "");
@@ -568,7 +568,7 @@ public final class SkriptSkBeeCatalogParity {
                 }
                 return out;
             }));
-        expr("%particles% with ([a] particle speed [value]|[an] extra value) [of] %number%", a -> Expr.fn(c -> new ExtraParticle(a[0].one(c), Types.toNum(a[1].one(c)))));
+        expr("%particles% with ([a[n]] particle speed [value]|[a[n]] extra value) [of] %number%", a -> Expr.fn(c -> new ExtraParticle(a[0].one(c), Types.toNum(a[1].one(c)))));
         exprDetailed("[the] picked (item|1:block|2:entity)", (a, src) -> Expr.fn(c -> {
             String low = src.toLowerCase(Locale.ROOT); String key = low.contains("block") ? "picked-block" : low.contains("entity") ? "picked-entity" : "picked-item";
             return first(c, key, low.contains("block") ? "block" : "item", "entity");
@@ -616,7 +616,7 @@ public final class SkriptSkBeeCatalogParity {
             }
         });
         effect("apply -> clear all effects", (c, a) -> { for (LivingEntity l : targets(c)) l.removeAllEffects(); });
-        effect("apply -> teleport randomly within [[a] diameter [of]] %number% [blocks|meters]", (c, a) -> {
+        effect("apply -> teleport randomly within [[a[n]] diameter [of]] %number% [blocks|meters]", (c, a) -> {
             double d = Math.abs(Types.toNum(a[0].one(c)));
             for (LivingEntity l : targets(c)) { double ang = ThreadLocalRandom.current().nextDouble() * Math.PI * 2, r = Math.sqrt(ThreadLocalRandom.current().nextDouble()) * d / 2; l.setPos(l.getX() + Math.cos(ang) * r, l.getY(), l.getZ() + Math.sin(ang) * r); l.needsSync = true; }
         });
@@ -688,7 +688,7 @@ public final class SkriptSkBeeCatalogParity {
             for (Component line : st.getTooltipLines(Item.TooltipContext.EMPTY, player, advanced ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL)) out.add(line.getString());
             return out;
         }));
-        expr("[a] [new] click event to (open|show) dialog [with key] %string/namespacedkey%", a -> Expr.fn(c -> {
+        expr("[a[n]] [new] click event to (open|show) dialog [with key] %string/namespacedkey%", a -> Expr.fn(c -> {
             String s = Types.str(a[0].one(c)); Identifier id = Mc.id(s);
             if (id == null || Mc.server == null) return new ClickEvent.Custom(Identifier.fromNamespaceAndPath("skfabric", "dialog"), Optional.empty());
             var lookup = Mc.server.registryAccess().lookupOrThrow(Registries.DIALOG); var h = lookup.get(ResourceKey.create(Registries.DIALOG, id));

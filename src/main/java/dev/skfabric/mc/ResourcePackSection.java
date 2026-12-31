@@ -25,6 +25,6 @@ public final class ResourcePackSection {
             var pkt = new ClientboundResourcePackPushPacket(id, url, hash.toLowerCase(java.util.Locale.ROOT), required, p == null ? Optional.empty() : Optional.of(Mc.text(Types.str(p))));
             for (ServerPlayer pl : Mc.players(a[0], c)) pl.connection.send(pkt);
         });
-        EntrySections.alias("send [the] resource pack to %players%", "send [a] resource pack[s] to %audience/playerconnection%");
+        EntrySections.alias("send [the] resource pack to %players%", "send [a[n]] resource pack[s] to %audience/playerconnection%");
     }
 }

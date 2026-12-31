@@ -90,7 +90,7 @@ public final class TimespanBossbarBanSyntax {
         pair("%livingentities% (has|have) been stared at", "%livingentities% (doesn't|does not|do not|don't) have been stared at", stared);
         pair("%potioneffecttypes% (is|are) instant", "%potioneffecttypes% (isn't|is not|aren't|are not) instant", o -> {
             Object eff = o instanceof net.minecraft.core.Holder<?> h ? h.value() : o; return eff instanceof net.minecraft.world.effect.MobEffect m && m.isInstantaneous(); });
-        pair("%skriptpotioneffects% (has|have) ([an] icon|icons)", "%skriptpotioneffects% (doesn't|does not|do not|don't) have ([an] icon|icons)", o -> o instanceof MobEffectInstance m && m.showIcon());
+        pair("%skriptpotioneffects% (has|have) ([a[n]] icon|icons)", "%skriptpotioneffects% (doesn't|does not|do not|don't) have ([a[n]] icon|icons)", o -> o instanceof MobEffectInstance m && m.showIcon());
         cond("%skriptpotioneffects% (has|have) particles", (c, a) -> all(a[0], c, o -> o instanceof MobEffectInstance m && m.isVisible()));
         cond("%skriptpotioneffects% (doesn't|does not|do not|don't) have particles", (c, a) -> none(a[0], c, o -> o instanceof MobEffectInstance m && m.isVisible()));
         chain("potion effects|active potion effects", o -> o instanceof LivingEntity l ? new ArrayList<Object>(l.getActiveEffects()) : null, null);

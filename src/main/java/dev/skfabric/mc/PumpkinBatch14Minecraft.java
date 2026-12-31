@@ -42,7 +42,7 @@ public final class PumpkinBatch14Minecraft {
     }
 
     public static void register() {
-        event("chunk enter", "[player] (enter[s] [a] chunk|chunk enter[ing])", a -> null);                                  // 386-01
+        event("chunk enter", "[player] (enter[s] [a[n]] chunk|chunk enter[ing])", a -> null);                                  // 386-01
         event("glide toggle", "(gliding state change|toggl(e|ing) gliding)", a -> null);                                   // 459-01
         event("swim toggle", "[entity] toggl(e|ing) swim", a -> null);                                                     // 472-01
         event("swim toggle", "[entity] swim toggl(e|ing)", a -> null);                                                     // 472-02

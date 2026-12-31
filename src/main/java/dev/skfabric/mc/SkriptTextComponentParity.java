@@ -77,8 +77,8 @@ public final class SkriptTextComponentParity {
         Types.stringifier(o -> o instanceof Component c ? legacy(c) : null);
 
         // ---- builders
-        expr("[a] [new] empty [text] component", a -> Expr.fn(c -> Component.empty()));
-        exprDetailed("[a] [new] (text|:rawtext) component[s] (from|of) %strings%", (a, src) -> {
+        expr("[a[n]] [new] empty [text] component", a -> Expr.fn(c -> Component.empty()));
+        exprDetailed("[a[n]] [new] (text|:rawtext) component[s] (from|of) %strings%", (a, src) -> {
             boolean raw = src.toLowerCase(java.util.Locale.ROOT).contains("rawtext");
             return Expr.fn(c -> {
                 List<Object> out = new ArrayList<>();
@@ -86,13 +86,13 @@ public final class SkriptTextComponentParity {
                 return out;
             });
         });
-        expr("[a] [new] json component (from|of) %strings%", a -> c -> { List<Object> out = new ArrayList<>();
+        expr("[a[n]] [new] json component (from|of) %strings%", a -> c -> { List<Object> out = new ArrayList<>();
             for (Object s : a[0].all(c)) { JsonElement j = JsonParser.parseString(Types.str(s)); ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, j).result().ifPresent(out::add); } return out; });
-        expr("[a] [new] key[ ]bind component[s] (from|of) %strings%", a -> c -> { List<Object> out = new ArrayList<>(); for (Object s : a[0].all(c)) out.add(Component.keybind(Types.str(s))); return out; });
-        expr("[a] [new] translate component[s] (from|of) %objects%[ (with|using) arg[ument]s %-objects%]", a -> c -> { List<Object> out = new ArrayList<>();
+        expr("[a[n]] [new] key[ ]bind component[s] (from|of) %strings%", a -> c -> { List<Object> out = new ArrayList<>(); for (Object s : a[0].all(c)) out.add(Component.keybind(Types.str(s))); return out; });
+        expr("[a[n]] [new] translate component[s] (from|of) %objects%[ (with|using) arg[ument]s %-objects%]", a -> c -> { List<Object> out = new ArrayList<>();
             Object[] args = a[1] == null ? new Object[0] : a[1].all(c).stream().map(x -> x instanceof Component ? x : (Object) Types.str(x)).toArray();
             for (Object k : a[0].all(c)) out.add(Component.translatable(Types.str(k), args)); return out; });
-        expr("[a] [new] translate component[s] (from|of) %objects% [args:(with|using) arg[ument]s %-objects%] [fallback:with fallback %-string%]", a -> c -> { List<Object> out = new ArrayList<>();
+        expr("[a[n]] [new] translate component[s] (from|of) %objects% [args:(with|using) arg[ument]s %-objects%] [fallback:with fallback %-string%]", a -> c -> { List<Object> out = new ArrayList<>();
             Object[] args = a[1] == null ? new Object[0] : a[1].all(c).stream().map(x -> x instanceof Component ? x : (Object) Types.str(x)).toArray();
             String fallback = a[2] == null ? null : Types.str(a[2].one(c));
             for (Object k : a[0].all(c)) out.add(fallback == null ? Component.translatable(Types.str(k), args) : Component.translatableWithFallback(Types.str(k), fallback, args)); return out; });
@@ -102,12 +102,12 @@ public final class SkriptTextComponentParity {
         add("serialized json string|json string", o -> o instanceof Component x ? ComponentSerialization.CODEC.encodeStart(JsonOps.INSTANCE, x).result().map(JsonElement::toString).orElse(null) : null, null);
 
         // ---- click and hover events
-        expr("[a] [new] click event to open (link|url) %string%", a -> Expr.fn(c -> { try { return new ClickEvent.OpenUrl(java.net.URI.create(Types.str(a[0].one(c)))); } catch (IllegalArgumentException e) { return null; } }));
-        expr("[a] [new] click event to run command %string%", a -> Expr.fn(c -> new ClickEvent.RunCommand(Types.str(a[0].one(c)))));
-        expr("[a] [new] click event to suggest command %string%", a -> Expr.fn(c -> new ClickEvent.SuggestCommand(Types.str(a[0].one(c)))));
-        expr("[a] [new] click event to copy %string% to clipboard", a -> Expr.fn(c -> new ClickEvent.CopyToClipboard(Types.str(a[0].one(c)))));
-        expr("[a] [new] click event to change to page %number%", a -> Expr.fn(c -> new ClickEvent.ChangePage((int) Types.toNum(a[0].one(c)))));
-        expr("[a] [new] hover event showing %objects%", a -> Expr.fn(c -> { Object o = a[0].one(c); ItemStack s = o instanceof ItemStack i ? i : null;
+        expr("[a[n]] [new] click event to open (link|url) %string%", a -> Expr.fn(c -> { try { return new ClickEvent.OpenUrl(java.net.URI.create(Types.str(a[0].one(c)))); } catch (IllegalArgumentException e) { return null; } }));
+        expr("[a[n]] [new] click event to run command %string%", a -> Expr.fn(c -> new ClickEvent.RunCommand(Types.str(a[0].one(c)))));
+        expr("[a[n]] [new] click event to suggest command %string%", a -> Expr.fn(c -> new ClickEvent.SuggestCommand(Types.str(a[0].one(c)))));
+        expr("[a[n]] [new] click event to copy %string% to clipboard", a -> Expr.fn(c -> new ClickEvent.CopyToClipboard(Types.str(a[0].one(c)))));
+        expr("[a[n]] [new] click event to change to page %number%", a -> Expr.fn(c -> new ClickEvent.ChangePage((int) Types.toNum(a[0].one(c)))));
+        expr("[a[n]] [new] hover event showing %objects%", a -> Expr.fn(c -> { Object o = a[0].one(c); ItemStack s = o instanceof ItemStack i ? i : null;
             return s != null && !s.isEmpty() ? new HoverEvent.ShowItem(new net.minecraft.world.item.ItemStackTemplate(s.getItem(), s.getComponentsPatch())) : new HoverEvent.ShowText(toComponent(o)); }));
         add("click event", o -> o instanceof Component x ? x.getStyle().getClickEvent() : null, (o, v) -> restyle(o, st -> st.withClickEvent(v instanceof ClickEvent e ? e : null)));
         add("hover event", o -> o instanceof Component x ? x.getStyle().getHoverEvent() : null, (o, v) -> restyle(o, st -> st.withHoverEvent(v instanceof HoverEvent e ? e : null)));

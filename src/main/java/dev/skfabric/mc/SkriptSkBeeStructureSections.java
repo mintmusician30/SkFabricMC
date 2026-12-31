@@ -142,24 +142,24 @@ public final class SkriptSkBeeStructureSections {
         });
 
         // ---- click-event callbacks (several safe variants; exact SkBee wording stays in the syntax inventory)
-        Syntax.catalogOnly("create [a] [new] [click event] callback for %textcomp% [with %-number% use[s]] [[and] with [a] (lifetime|duration) of %-timespan%]");
-        body("create [a] [new] [click event] callback for %textcomp% with %number% use[s] [and] with [a] (lifetime|duration) of %timespan%", (c, a, child, next) -> {
+        Syntax.catalogOnly("create [a[n]] [new] [click event] callback for %textcomp% [with %-number% use[s]] [[and] with [a[n]] (lifetime|duration) of %-timespan%]");
+        body("create [a[n]] [new] [click event] callback for %textcomp% with %number% use[s] [and] with [a[n]] (lifetime|duration) of %timespan%", (c, a, child, next) -> {
             int uses = (int) Types.toNum(a[1].one(c));
             long ms = timespanMillis(a[2].one(c), SkBeeCallbacks.DEFAULT_CLICK_LIFETIME_MS);
             SkBeeCallbacks.registerClick(a[0], c, child, () -> {}, uses, ms);
             next.run();
         });
-        body("create [a] [new] [click event] callback for %textcomp% with %number% use[s]", (c, a, child, next) -> {
+        body("create [a[n]] [new] [click event] callback for %textcomp% with %number% use[s]", (c, a, child, next) -> {
             int uses = (int) Types.toNum(a[1].one(c));
             SkBeeCallbacks.registerClick(a[0], c, child, () -> {}, uses, SkBeeCallbacks.DEFAULT_CLICK_LIFETIME_MS);
             next.run();
         });
-        body("create [a] [new] [click event] callback for %textcomp% [and] with [a] (lifetime|duration) of %timespan%", (c, a, child, next) -> {
+        body("create [a[n]] [new] [click event] callback for %textcomp% [and] with [a[n]] (lifetime|duration) of %timespan%", (c, a, child, next) -> {
             long ms = timespanMillis(a[1].one(c), SkBeeCallbacks.DEFAULT_CLICK_LIFETIME_MS);
             SkBeeCallbacks.registerClick(a[0], c, child, () -> {}, 1, ms);
             next.run();
         });
-        body("create [a] [new] [click event] callback for %textcomp%", (c, a, child, next) -> {
+        body("create [a[n]] [new] [click event] callback for %textcomp%", (c, a, child, next) -> {
             SkBeeCallbacks.registerClick(a[0], c, child, () -> {}, 1, SkBeeCallbacks.DEFAULT_CLICK_LIFETIME_MS);
             next.run();
         });

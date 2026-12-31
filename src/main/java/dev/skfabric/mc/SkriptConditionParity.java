@@ -51,7 +51,7 @@ public final class SkriptConditionParity {
         entity("sheared|shorn", e -> e instanceof Sheep s && s.isSheared());
         entity("[properly] saddled", e -> e instanceof LivingEntity l && !l.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.SADDLE).isEmpty());
         cond("%livingentities% (isn't|is not|aren't|are not) [:properly] saddled", (c, a) -> { List<Entity> l = Mc.entities(a[0], c); return !l.isEmpty() && l.stream().allMatch(e -> !(e instanceof LivingEntity le) || le.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.SADDLE).isEmpty()); });
-        entity("charging [a] fireball", e -> e instanceof Ghast g && g.isCharging());
+        entity("charging [a[n]] fireball", e -> e instanceof Ghast g && g.isCharging());
         entity("climbing", e -> e instanceof LivingEntity l && l.onClimbable());
         entity("dancing", e -> e instanceof Parrot p && p.isPartyParrot());
         entity("eating", e -> e instanceof Panda p ? p.isEating() : e instanceof Fox f && f.isFaceplanted());
@@ -65,7 +65,7 @@ public final class SkriptConditionParity {
         entity("wet", Entity::isInWaterOrRain);
         entity("persistent", e -> e instanceof Mob m && m.isPersistenceRequired());
         entity("despawn (on chunk unload|when far away)", e -> e instanceof Mob m && !m.isPersistenceRequired());
-        entity("[a] slime chunk|slime chunks|slimey", e -> e.level() instanceof ServerLevel w && isSlimeChunk(w, e.blockPosition().getX() >> 4, e.blockPosition().getZ() >> 4));
+        entity("[a[n]] slime chunk|slime chunks|slimey", e -> e.level() instanceof ServerLevel w && isSlimeChunk(w, e.blockPosition().getX() >> 4, e.blockPosition().getZ() >> 4));
 
         // ---- blocks
         block("flammable", b -> st(b).ignitedByLava());
@@ -73,7 +73,7 @@ public final class SkriptConditionParity {
         block("transparent", b -> !st(b).canOcclude());
         block("passable", b -> st(b).getCollisionShape(b.level(), b.pos()).isEmpty());
         block("solid", b -> st(b).isSolid());
-        block("[a] slime chunk|slime chunks|slimey", b -> isSlimeChunk(b.level(), b.pos().getX() >> 4, b.pos().getZ() >> 4));
+        block("[a[n]] slime chunk|slime chunks|slimey", b -> isSlimeChunk(b.level(), b.pos().getX() >> 4, b.pos().getZ() >> 4));
         cond("%blocks%'[s] lid[s] (is|are) (open[ed])", (c, a) -> { List<Object> l = a[0].all(c); for (Object o : l) if (!(o instanceof Blk b && openLid(b))) return false; return !l.isEmpty(); });
         cond("%blocks%'[s] lid[s] (is|are) close[d]", (c, a) -> { List<Object> l = a[0].all(c); for (Object o : l) if (!(o instanceof Blk b && !openLid(b))) return false; return !l.isEmpty(); });
 
@@ -83,8 +83,8 @@ public final class SkriptConditionParity {
         item("breakable", s -> !s.has(DataComponents.UNBREAKABLE));
         item("[furnace] fuel", s -> s.has(DataComponents.COOKING_FUEL));
         item("interactable", SkriptConditionParity::interactable);
-        cond("%chunk% (is|are) ([a] slime chunk|slime chunks|slimey)", (c, a) -> { List<Object> l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof SkBeeRemainingMinecraft.ChunkRef r && isSlimeChunk(r.level(), r.cx(), r.cz()))) return false; return true; });
-        cond("%chunk% (isn't|is not|aren't|are not) ([a] slime chunk|slime chunks|slimey)", (c, a) -> { List<Object> l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof SkBeeRemainingMinecraft.ChunkRef r) || isSlimeChunk(r.level(), r.cx(), r.cz())) return false; return true; });
+        cond("%chunk% (is|are) ([a[n]] slime chunk|slime chunks|slimey)", (c, a) -> { List<Object> l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof SkBeeRemainingMinecraft.ChunkRef r && isSlimeChunk(r.level(), r.cx(), r.cz()))) return false; return true; });
+        cond("%chunk% (isn't|is not|aren't|are not) ([a[n]] slime chunk|slime chunks|slimey)", (c, a) -> { List<Object> l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) if (!(o instanceof SkBeeRemainingMinecraft.ChunkRef r) || isSlimeChunk(r.level(), r.cx(), r.cz())) return false; return true; });
         cond("%itemtypes% (isn't|is not|aren't|are not) interactable", (c, a) -> { List<Object> l = a[0].all(c); if (l.isEmpty()) return false; for (Object o : l) { ItemStack s = Mc.stackOf(o); if (s == null || interactable(s)) return false; } return true; });
 
         // ---- hands

@@ -64,7 +64,7 @@ public final class BoundSyntax {
                 for (Regions.Region r : Regions.all()) if (worlds.isEmpty() || worlds.contains(r.world)) out.add(ids ? r.name : r);
                 return out; });
         }
-        Syntax.effect("create [a] [new] [:temporary] [:full] bound with id %string% (within|between) %block/location% and %block/location%", (c, a) -> {
+        Syntax.effect("create [a[n]] [new] [:temporary] [:full] bound with id %string% (within|between) %block/location% and %block/location%", (c, a) -> {
             String id = Types.str(a[0].one(c));
             if (!Regions.validName(id)) throw new SkriptException("'" + id + "' is not a valid bound id (letters, digits, '_', '.', '-')");
             Regions.Point p1 = Regions.locator.apply(a[1].one(c)), p2 = Regions.locator.apply(a[2].one(c));

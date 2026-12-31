@@ -60,9 +60,9 @@ public final class ExtraBasicExpressions {
     public static int register() {
         int before=Syntax.counts()[3];
         // Pumpkin constant and numeric expressions.
-        Syntax.expr("[an] eternity", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
+        Syntax.expr("[a[n]] eternity", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
         Syntax.expr("forever", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
-        Syntax.expr("[an] indefinite duration", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
+        Syntax.expr("[a[n]] indefinite duration", a -> Expr.constant(new Types.Timespan(Long.MAX_VALUE)));
         Syntax.expr("[the] minimum double value", a -> Expr.constant(-Double.MAX_VALUE));
         Syntax.expr("[the] maximum long value", a -> Expr.constant((double)Long.MAX_VALUE));
         Syntax.expr("positive infinity value", a -> Expr.constant(Double.POSITIVE_INFINITY));
@@ -155,15 +155,15 @@ public final class ExtraBasicExpressions {
         Syntax.expr("the time remaining until %object%", a -> Expr.fn(c -> a[0].one(c) instanceof Types.Date d ? new Types.Timespan(d.millis()-System.currentTimeMillis()) : null));
         Syntax.expr("%timespan% ago before date %object%", a -> Expr.fn(c -> a[1].one(c) instanceof Types.Date d && a[0].one(c) instanceof Types.Timespan t ? new Types.Date(d.millis()-t.ticks()*50L) : null));
         Syntax.expr("%timespan% later from date %object%", a -> Expr.fn(c -> a[1].one(c) instanceof Types.Date d && a[0].one(c) instanceof Types.Timespan t ? new Types.Date(d.millis()+t.ticks()*50L) : null));
-        Syntax.expr("a random uuid", a -> Expr.fn(c -> UUID.randomUUID().toString()));
-        Syntax.expr("a random alphanumeric character from %string% to %string%", a -> Expr.fn(c -> randomChar(str(a[0],c),str(a[1],c))));
+        Syntax.expr("(a|an) random uuid", a -> Expr.fn(c -> UUID.randomUUID().toString()));
+        Syntax.expr("(a|an) random alphanumeric character from %string% to %string%", a -> Expr.fn(c -> randomChar(str(a[0],c),str(a[1],c))));
         Syntax.expr("shuffled %objects%", a -> c -> { List<Object> out=new ArrayList<>(a[0].all(c)); Collections.shuffle(out); return out; });
         Syntax.expr("any one of the %objects%", a -> Expr.fn(c -> { List<Object> l=a[0].all(c); return l.isEmpty()?null:l.get(ThreadLocalRandom.current().nextInt(l.size())); }));
         Syntax.expr("the amount of %objects%", a -> Expr.fn(c -> (double)a[0].all(c).size()));
         Syntax.expr("the number of %objects%", a -> Expr.fn(c -> (double)a[0].all(c).size()));
         Syntax.expr("the inverse of %booleans%", a -> c -> mapped(a[0],c,v->!Types.truthy(v)));
         Syntax.expr("inverse of %booleans%", a -> c -> mapped(a[0],c,v->!Types.truthy(v)));
-        Syntax.expr("a random integer from %number% to %number%", a -> Expr.fn(c -> { long x=(long)num(a[0],c),y=(long)num(a[1],c); long lo=Math.min(x,y),hi=Math.max(x,y); if(hi==Long.MAX_VALUE) return (double)ThreadLocalRandom.current().nextLong(lo,hi); return (double)ThreadLocalRandom.current().nextLong(lo,hi+1); }));
+        Syntax.expr("(a|an) random integer from %number% to %number%", a -> Expr.fn(c -> { long x=(long)num(a[0],c),y=(long)num(a[1],c); long lo=Math.min(x,y),hi=Math.max(x,y); if(hi==Long.MAX_VALUE) return (double)ThreadLocalRandom.current().nextLong(lo,hi); return (double)ThreadLocalRandom.current().nextLong(lo,hi+1); }));
         Syntax.expr("random integers from %number% to %number%", a -> c -> { long x=(long)num(a[0],c),y=(long)num(a[1],c); if(Math.abs((double)y-x)>100000) throw new SkriptException("Random integer range exceeds 100,000 values"); List<Object> out=new ArrayList<>(); for(long i=Math.min(x,y);i<=Math.max(x,y);i++) out.add((double)i); Collections.shuffle(out); return out; });
         Syntax.expr("first index of %string% in %string%", a -> Expr.fn(c -> { int i=str(a[1],c).indexOf(str(a[0],c)); return i<0?null:(double)i+1; }));
         Syntax.expr("last index of %string% in %string%", a -> Expr.fn(c -> { int i=str(a[1],c).lastIndexOf(str(a[0],c)); return i<0?null:(double)i+1; }));

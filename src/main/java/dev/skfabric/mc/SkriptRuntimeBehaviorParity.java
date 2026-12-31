@@ -92,8 +92,8 @@ public final class SkriptRuntimeBehaviorParity {
 
     public static void register() {
         // Resource pack state conditions (tracked from real client responses).
-        cond("%players% (has|have) [a] resource pack [(loaded|installed)]", (c, a) -> hasPack(a[0], c));
-        cond("%players% (doesn't|does not|do not|don't) have [a] resource pack [(loaded|installed)]", (c, a) -> !hasPack(a[0], c));
+        cond("%players% (has|have) [a[n]] resource pack [(loaded|installed)]", (c, a) -> hasPack(a[0], c));
+        cond("%players% (doesn't|does not|do not|don't) have [a[n]] resource pack [(loaded|installed)]", (c, a) -> !hasPack(a[0], c));
 
         // Can build conditions: world border, build height, spawn protection and adventure/spectator rules.
         cond("%players% (can|(is|are) allowed to) build %directions% %locations%", (c, a) -> canBuild(a[0], a[1], a[2], c, true));
@@ -143,7 +143,7 @@ public final class SkriptRuntimeBehaviorParity {
 
         // Region member/owner conditions (built-in region store).
         for (boolean neg : new boolean[]{false, true}) {
-            String pat = "%offlineplayers% (is|are)" + (neg ? "(n't| not)" : "") + " (0¦[a] member|1¦[(the|an)] owner) of [[the] region] %regions%";
+            String pat = "%offlineplayers% (is|are)" + (neg ? "(n't| not)" : "") + " (0¦[a[n]] member|1¦[(the|a[n])] owner) of [[the] region] %regions%";
             condDetailed(pat, (c, a, src) -> {
                 String low = src.toLowerCase(Locale.ROOT);
                 boolean owner = low.contains("owner");

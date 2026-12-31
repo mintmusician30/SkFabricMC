@@ -25,15 +25,15 @@ public final class PumpkinWorldSyntax {
 
     public static void register() {
         // Direct entity line-of-sight checks use the vanilla server-side ray test.
-        condDetailed("%livingentities% (has|have) [a] [direct] line of sight to %entities/locations%",
+        condDetailed("%livingentities% (has|have) [a[n]] [direct] line of sight to %entities/locations%",
                 (c, a, s) -> lineOfSight(c, a, false));
-        condDetailed("%livingentities% does(n't| not) have [a] [direct] line of sight to %entities/locations%",
+        condDetailed("%livingentities% does(n't| not) have [a[n]] [direct] line of sight to %entities/locations%",
                 (c, a, s) -> lineOfSight(c, a, true));
         condDetailed("%livingentities% (has|have) no [direct] line of sight to %entities/locations%",
                 (c, a, s) -> lineOfSight(c, a, true));
 
         // Respawn-location type is determined from the player's stored spawn block (when available).
-        condDetailed("[the] respawn location (was|is)[1:(n't| not)] [a] (:bed|respawn anchor)", (c, a, s) -> respawnLocationType(c, s));
+        condDetailed("[the] respawn location (was|is)[1:(n't| not)] [a[n]] (:bed|respawn anchor)", (c, a, s) -> respawnLocationType(c, s));
 
         // Dimension-specific respawn-anchor behaviour is exposed by vanilla dimension data.
         condDetailed("respawn anchors do work in %worlds%", (c, a, s) -> worldsAnchor(a[0].all(c), true));
