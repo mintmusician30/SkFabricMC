@@ -847,6 +847,7 @@ public final class Parser {
     /** Resolves a bare word/phrase for a typed slot; accepts a/an articles like Skript does (`spawn a cow`). */
     private static Object literalValue(String type, String s) {
         if (type == null) return null;
+        if (s.startsWith("{") && s.endsWith("}")) return null;
         Object lit = Types.resolve(type, s);
         if (lit == null) {
             String low = s.toLowerCase(java.util.Locale.ROOT);
