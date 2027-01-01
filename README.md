@@ -123,4 +123,4 @@ SkFabric also gives scripts direct access to a few extension features: custom it
 ./gradlew build
 ```
 
-The jar is written to `build/libs/skfabric-0.1.4.jar`.
+The jar is written to `build/libs/skfabric-0.1.9.jar`.
